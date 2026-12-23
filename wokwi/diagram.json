@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "author": "CP-MD-11 Team (DSCE Medical Electronics)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "mpu_thigh",
+      "top": -115,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "mpu_shank",
+      "top": 55,
+      "left": -220,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -125,
+      "left": 210,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 25,
+      "left": 215,
+      "attrs": {
+        "volume": "0.8"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_cal",
+      "top": 150,
+      "left": 215,
+      "attrs": {
+        "color": "yellow",
+        "label": "0 deg Calibrate"
+      }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb1",
+      "top": 180,
+      "left": -160,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 155,
+      "left": -85,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 180,
+      "left": -85,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": 205,
+      "left": -85,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "mpu_thigh:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "mpu_thigh:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "mpu_thigh:AD0",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "mpu_thigh:SDA",
+      "esp:D21",
+      "orange",
+      []
+    ],
+    [
+      "mpu_thigh:SCL",
+      "esp:D22",
+      "cyan",
+      []
+    ],
+    [
+      "mpu_shank:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "mpu_shank:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "mpu_shank:AD0",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "mpu_shank:SDA",
+      "esp:D21",
+      "orange",
+      []
+    ],
+    [
+      "mpu_shank:SCL",
+      "esp:D22",
+      "cyan",
+      []
+    ],
+    [
+      "oled1:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "oled1:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "oled1:SDA",
+      "esp:D21",
+      "orange",
+      []
+    ],
+    [
+      "oled1:SCL",
+      "esp:D22",
+      "cyan",
+      []
+    ],
+    [
+      "bz1:2",
+      "esp:D25",
+      "purple",
+      []
+    ],
+    [
+      "bz1:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_cal:1.l",
+      "esp:D4",
+      "gold",
+      []
+    ],
+    [
+      "btn_cal:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:D14",
+      "r1:2",
+      "red",
+      []
+    ],
+    [
+      "r1:1",
+      "rgb1:R",
+      "red",
+      []
+    ],
+    [
+      "esp:D27",
+      "r2:2",
+      "green",
+      []
+    ],
+    [
+      "r2:1",
+      "rgb1:G",
+      "green",
+      []
+    ],
+    [
+      "esp:D26",
+      "r3:2",
+      "blue",
+      []
+    ],
+    [
+      "r3:1",
+      "rgb1:B",
+      "blue",
+      []
+    ],
+    [
+      "rgb1:COM",
+      "esp:GND.2",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
