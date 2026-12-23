@@ -347,6 +347,15 @@ function maskPhone(phone) {
   return `+91 XXXXXX${clean.slice(-4)}`;
 }
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function normalizePatient(p, idx = 0, fallbackHospitalId = 'DSCE-ORTHO') {
   const safe = p && typeof p === 'object' ? p : {};
   const fallbackPhase = PRESCRIBED_PHASES.find((ph) => ph.id === safe.phaseId) || PRESCRIBED_PHASES[1];
@@ -576,13 +585,13 @@ class ClinicalErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6 font-sans">
-          <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
-              <AlertTriangle className="w-5 h-5" /> OrthoSense ACL Recovery Screen
+        <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex items-center justify-center p-6 font-sans">
+          <div className="max-w-md w-full bg-white border border-slate-200 border-t-4 border-t-rose-600 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center gap-2 text-rose-700 font-semibold text-sm">
+              <AlertTriangle className="w-5 h-5" /> OrthoSense ACL Clinical Recovery
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              A clinical data sync mismatch was caught before rendering: <span className="font-mono text-rose-300">{this.state.errorMessage}</span>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              A clinical data sync mismatch was caught before rendering: <span className="font-mono text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">{this.state.errorMessage}</span>
             </p>
             <div className="flex gap-2">
               <button
@@ -590,13 +599,13 @@ class ClinicalErrorBoundary extends React.Component {
                   try { sessionStorage.removeItem(SESSION_STORAGE_KEY); Object.keys(localStorage).filter((k) => k.startsWith(STORAGE_PREFIX)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
                   window.location.reload();
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                className="flex-1 py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white text-xs font-semibold transition"
               >
-                Self-Heal &amp; Reload App
+                Reset Cache &amp; Reload
               </button>
               <button
                 onClick={() => this.setState({ hasError: false, errorMessage: '' })}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+                className="px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition"
               >
                 Retry
               </button>
@@ -2139,7 +2148,7 @@ function OrthoSenseApp() {
           <td>${r.maxValgus ?? 0}°</td>
           <td>${r.maxVel ?? 0}°/s</td>
           <td>${r.durationSec}s</td>
-          <td>${r.status}</td>
+          <td>${escapeHtml(r.status)}</td>
         </tr>`
       )
       .join('');
@@ -2149,8 +2158,8 @@ function OrthoSenseApp() {
         <tr>
           <td>${p.date}</td>
           <td><b>${p.vasPain} / 10</b></td>
-          <td>${p.swelling}</td>
-          <td>${p.note}</td>
+          <td>${escapeHtml(p.swelling)}</td>
+          <td>${escapeHtml(p.note)}</td>
         </tr>`
       )
       .join('');
@@ -2190,11 +2199,11 @@ function OrthoSenseApp() {
           </div>
         </div>
         <p style="font-size:12.5px;margin-top:14px;">
-          <b>Patient:</b> ${activePatient.name} &nbsp;|&nbsp;
-          <b>Procedure:</b> ${activePatient.surgery} &nbsp;|&nbsp;
+          <b>Patient:</b> ${escapeHtml(activePatient.name)} &nbsp;|&nbsp;
+          <b>Procedure:</b> ${escapeHtml(activePatient.surgery)} &nbsp;|&nbsp;
           <b>Post-Op Week:</b> Week ${activePatient.postOpWeek} &nbsp;|&nbsp;
-          <b>Consent Logged:</b> ${activePatient.consentDate || 'Verified'}<br/>
-          <b>Active Protocol:</b> ${rx.exercise} (Target: ${rx.targetDeg}°, Max Safe: ${rx.maxSafeDeg}°, Hold: ${rx.holdSec}s, Reset: <=${rx.resetDeg}°)
+          <b>Consent Logged:</b> ${escapeHtml(activePatient.consentDate || 'Verified')}<br/>
+          <b>Active Protocol:</b> ${escapeHtml(rx.exercise)} (Target: ${rx.targetDeg}°, Max Safe: ${rx.maxSafeDeg}°, Hold: ${rx.holdSec}s, Reset: <=${rx.resetDeg}°)
         </p>
         <div class="grid">
           <div class="card"><div class="lbl">Peak Session ROM</div><div class="val">${clinicalDiagnostics.peakSessionRom}°</div></div>
@@ -2214,10 +2223,10 @@ function OrthoSenseApp() {
         </table>
         <h2>3. Physiotherapist Directive</h2>
         <p style="font-size:12px;background:#f0f9ff;padding:10px;border-left:4px solid #0284c7;">
-          ${rx.clinicalNote}
+          ${escapeHtml(rx.clinicalNote)}
         </p>
         <div class="footer">
-          <span>Generated by OrthoSense ACL V4 (Dual MPU6050 0x68/0x69 + ESP32 Kalman/Complementary Fusion)</span>
+          <span>Generated by OrthoSense ACL V5 Clinical Edition (Dual MPU6050 0x68/0x69 + ESP32 Kalman/Complementary Fusion)</span>
           <span>Clinician Signature: _______________________</span>
         </div>
         <script>window.onload = function() { window.print(); };</script>
@@ -2234,14 +2243,14 @@ function OrthoSenseApp() {
   // QR Deep-Link Loading Screen (Brand-New Phone Waiting for Firebase Lookup)
   if (qrLoadingState) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-3 shadow-2xl">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center">
-            <Activity className="w-6 h-6 text-sky-400 animate-pulse" />
+      <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white border border-slate-200 border-t-4 border-t-[#0B2545] rounded-xl p-6 text-center space-y-3 shadow-sm">
+          <div className="w-11 h-11 mx-auto rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center">
+            <Activity className="w-5 h-5 text-[#0B2545] animate-pulse" />
           </div>
-          <h2 className="text-base font-bold">Connecting to {activeHospital.name}</h2>
-          <p className="text-xs text-slate-400">
-            Fetching encrypted patient prescription &amp; sleeve binding ({urlParams.pid}) from Firebase...
+          <h2 className="text-base font-semibold text-slate-900">Connecting to {activeHospital.name}</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Retrieving patient prescription and sleeve binding (<span className="font-mono text-slate-700">{urlParams.pid}</span>) from hospital cloud...
           </p>
         </div>
       </div>
@@ -2251,14 +2260,14 @@ function OrthoSenseApp() {
   // QR Not Found Fallback
   if (qrNotFoundError && !authSession) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
-          <AlertTriangle className="w-8 h-8 text-rose-400 mx-auto" />
-          <h2 className="text-base font-bold">Patient QR Record Not Found</h2>
-          <p className="text-xs text-slate-300">{qrNotFoundError}</p>
+      <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white border border-slate-200 border-t-4 border-t-rose-600 rounded-xl p-6 text-center space-y-4 shadow-sm">
+          <AlertTriangle className="w-8 h-8 text-rose-600 mx-auto" />
+          <h2 className="text-base font-semibold text-slate-900">Patient Record Not Found</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">{qrNotFoundError}</p>
           <button
             onClick={handleSignOut}
-            className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold"
+            className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white text-xs font-semibold transition"
           >
             Return to OrthoSense ACL Portal
           </button>
@@ -2271,34 +2280,34 @@ function OrthoSenseApp() {
   if (qrAuthTarget && !authSession) {
     const qrHosp = getHospitalById(qrAuthTarget.hospitalId || activeHospitalId);
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="min-h-screen bg-[#F4F7FA] text-slate-900 flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-white border border-slate-200 border-t-4 border-t-[#0B2545] rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-[#0B2545] flex items-center justify-center">
                 <Lock className="w-5 h-5 text-white" />
               </div>
               <div>
-                <div className="font-bold text-base">OrthoSense ACL • Patient Verification</div>
-                <div className="text-[11px] text-emerald-400 flex items-center gap-1">
+                <div className="font-semibold text-base text-slate-900">OrthoSense ACL • Patient Verification</div>
+                <div className="text-[11px] text-teal-700 font-medium flex items-center gap-1 mt-0.5">
                   <BadgeCheck className="w-3.5 h-3.5" /> {qrHosp.name} (HFR {qrHosp.hfrId})
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800 space-y-1.5 text-xs">
+          <div className="bg-slate-50 rounded-lg p-3.5 border border-slate-200 space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-slate-400">Enrolled Patient</span>
-              <span className="font-bold text-white">{qrAuthTarget.name} ({qrAuthTarget.id})</span>
+              <span className="text-slate-500">Enrolled Patient</span>
+              <span className="font-semibold text-slate-900">{qrAuthTarget.name} ({qrAuthTarget.id})</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Bound Sleeve Serial</span>
-              <span className="font-mono font-bold text-teal-300">{qrAuthTarget.sleeveSerial}</span>
+              <span className="text-slate-500">Bound Sleeve Serial</span>
+              <span className="font-mono font-semibold text-teal-700">{qrAuthTarget.sleeveSerial}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Registered Mobile</span>
-              <span className="font-mono font-bold text-sky-300">{maskPhone(qrAuthTarget.phone)}</span>
+              <span className="text-slate-500">Registered Mobile</span>
+              <span className="font-mono font-semibold text-slate-800">{maskPhone(qrAuthTarget.phone)}</span>
             </div>
           </div>
 
@@ -2306,19 +2315,19 @@ function OrthoSenseApp() {
             type="button"
             disabled={otpBusy}
             onClick={() => triggerFast2SmsOtp(qrAuthTarget)}
-            className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 shadow transition"
+            className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
           >
             <Smartphone className="w-4 h-4" /> {otpBusy ? 'Sending Fast2SMS OTP...' : otpToken ? 'Resend Fast2SMS OTP' : 'Send Fast2SMS Verification OTP'}
           </button>
 
           {otpStatusMsg.text && (
             <div
-              className={`p-3 rounded-xl text-xs leading-relaxed border ${
+              className={`p-3 rounded-lg text-xs leading-relaxed border ${
                 otpStatusMsg.type === 'error'
-                  ? 'bg-rose-950/60 border-rose-500/40 text-rose-200'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
                   : otpStatusMsg.type === 'success'
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
-                  : 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
               }`}
             >
               {otpStatusMsg.text}
@@ -2327,7 +2336,7 @@ function OrthoSenseApp() {
 
           <form onSubmit={handleVerifyPatientOtp} className="space-y-3">
             <div>
-              <label className="text-xs font-bold text-slate-300 block mb-1.5">
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Enter 4-Digit Fast2SMS OTP (or Clinician Backup PIN)
               </label>
               <input
@@ -2337,13 +2346,13 @@ function OrthoSenseApp() {
                 value={otpCodeInput}
                 onChange={(e) => setOtpCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="• • • •"
-                className="w-full text-center tracking-[0.6em] font-mono text-2xl font-black bg-slate-950 border border-slate-700 rounded-xl py-3 text-white focus:outline-none focus:border-sky-500"
+                className="w-full text-center tracking-[0.6em] font-mono text-2xl font-bold bg-white border border-slate-300 rounded-lg py-2.5 text-slate-900 focus:outline-none focus:border-[#0B2545] focus:ring-2 focus:ring-sky-900/10"
               />
             </div>
             <button
               type="submit"
               disabled={otpBusy || otpCodeInput.length !== 4}
-              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 shadow transition"
+              className="w-full py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
             >
               <CheckCircle2 className="w-4 h-4" /> Verify &amp; Open Patient Dashboard
             </button>
@@ -2352,7 +2361,7 @@ function OrthoSenseApp() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="w-full text-center text-[11px] text-slate-400 hover:text-white transition"
+            className="w-full text-center text-xs text-slate-500 hover:text-slate-900 font-medium transition"
           >
             Back to OrthoSense Portal Gateway
           </button>
@@ -2365,26 +2374,26 @@ function OrthoSenseApp() {
   if (!authSession) {
     const selectedLoginHosp = getHospitalById(hospLoginForm.hospitalId);
     return (
-      <div className="min-h-screen bg-slate-950 text-white font-sans pb-12">
+      <div className="min-h-screen bg-[#F4F7FA] text-slate-900 font-sans pb-14">
         {toastMessage && (
-          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-sky-500/40">
-            <CheckCircle2 className="w-5 h-5 text-teal-400 shrink-0" />
-            <span className="text-sm font-medium">{toastMessage}</span>
+          <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-[#0B2545] text-white px-4 py-3 rounded-lg shadow-lg border border-slate-700">
+            <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+            <span className="text-xs font-medium">{toastMessage}</span>
           </div>
         )}
 
         {/* Hospital Verification Onboarding Modal (Anti-Fake-Hospital Governance) */}
         {showHospitalRegisterModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 border-t-4 border-t-[#0F766E] rounded-xl max-w-lg w-full p-6 shadow-xl">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-5 h-5 text-teal-400" />
-                  <h3 className="font-bold text-white">Hospital &amp; Clinic Verification Request</h3>
+                  <FileCheck2 className="w-5 h-5 text-teal-700" />
+                  <h3 className="font-semibold text-slate-900">Hospital &amp; Clinic Verification Request</h3>
                 </div>
                 <button
                   onClick={() => { setShowHospitalRegisterModal(false); setHospRegisterSubmitted(null); }}
-                  className="text-xs text-slate-400 hover:text-white font-bold"
+                  className="text-xs text-slate-500 hover:text-slate-900 font-semibold"
                 >
                   Close
                 </button>
@@ -2392,55 +2401,55 @@ function OrthoSenseApp() {
 
               {hospRegisterSubmitted ? (
                 <div className="space-y-4 py-2">
-                  <div className="p-4 rounded-xl bg-amber-950/60 border border-amber-500/40 text-xs text-amber-200 leading-relaxed">
-                    <div className="font-bold text-amber-300 mb-1">
+                  <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                    <div className="font-semibold text-amber-950 mb-1">
                       Application {hospRegisterSubmitted.applicationId} — Status: PENDING ADMIN VERIFICATION
                     </div>
-                    To prevent unauthorized or fake therapist accounts, new clinics cannot enroll patients until OrthoSense Admin validates the submitted <b>ABDM HFR Facility ID ({hospRegisterSubmitted.hfrId})</b>, <b>KPME Licence ({hospRegisterSubmitted.kpmeReg})</b>, and purchased Sleeve Serial Batch.
+                    To prevent unauthorized or unverified clinician accounts, new facilities cannot enroll patients until OrthoSense Admin validates the submitted <b>ABDM HFR Facility ID ({hospRegisterSubmitted.hfrId})</b>, <b>KPME Licence ({hospRegisterSubmitted.kpmeReg})</b>, and purchased Sleeve Serial Batch.
                   </div>
                   <button
                     onClick={() => { setShowHospitalRegisterModal(false); setHospRegisterSubmitted(null); }}
-                    className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold"
+                    className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white text-xs font-semibold transition"
                   >
                     Return to Verified Hospital Login
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmitHospitalOnboarding} className="space-y-3 text-xs">
-                  <p className="text-slate-400 leading-relaxed">
+                  <p className="text-slate-600 leading-relaxed">
                     All hospitals and physiotherapy clinics must pass <b>ABDM Health Facility Registry (HFR)</b> &amp; <b>Karnataka KPME</b> credential verification before receiving clinic login credentials and bound sleeve serials.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Hospital / Clinic Name</label>
-                      <input type="text" required value={hospRegisterForm.hospitalName} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, hospitalName: e.target.value })} placeholder="e.g., Apollo Rehab Wing" className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">Hospital / Clinic Name</label>
+                      <input type="text" required value={hospRegisterForm.hospitalName} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, hospitalName: e.target.value })} placeholder="e.g., Apollo Rehab Wing" className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">City / State</label>
-                      <input type="text" required value={hospRegisterForm.city} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, city: e.target.value })} className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">City / State</label>
+                      <input type="text" required value={hospRegisterForm.city} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, city: e.target.value })} className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">ABDM HFR Facility ID</label>
-                      <input type="text" required value={hospRegisterForm.hfrId} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, hfrId: e.target.value })} placeholder="IN291000XXXX" className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-mono text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">ABDM HFR Facility ID</label>
+                      <input type="text" required value={hospRegisterForm.hfrId} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, hfrId: e.target.value })} placeholder="IN291000XXXX" className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">KPME / Establishment Reg.</label>
-                      <input type="text" required value={hospRegisterForm.kpmeReg} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, kpmeReg: e.target.value })} placeholder="KA/BLR/KPME/2026/..." className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-mono text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">KPME / Establishment Reg.</label>
+                      <input type="text" required value={hospRegisterForm.kpmeReg} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, kpmeReg: e.target.value })} placeholder="KA/BLR/KPME/2026/..." className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">Lead Physiotherapist Name</label>
-                      <input type="text" required value={hospRegisterForm.leadTherapist} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, leadTherapist: e.target.value })} placeholder="Dr. Name (MPT)" className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">Lead Physiotherapist Name</label>
+                      <input type="text" required value={hospRegisterForm.leadTherapist} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, leadTherapist: e.target.value })} placeholder="Dr. Name (MPT)" className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                     <div>
-                      <label className="text-slate-300 font-bold block mb-1">ABDM HPR / Official Mobile</label>
-                      <input type="text" required value={hospRegisterForm.officialPhone} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, officialPhone: e.target.value })} placeholder="98XXXXXXXX" className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-mono text-white" />
+                      <label className="text-slate-700 font-semibold block mb-1">ABDM HPR / Official Mobile</label>
+                      <input type="text" required value={hospRegisterForm.officialPhone} onChange={(e) => setHospRegisterForm({ ...hospRegisterForm, officialPhone: e.target.value })} placeholder="98XXXXXXXX" className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:outline-none focus:border-teal-700" />
                     </div>
                   </div>
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold shadow">
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold transition">
                     Submit for ABDM HFR &amp; KPME Verification
                   </button>
                 </form>
@@ -2449,22 +2458,22 @@ function OrthoSenseApp() {
           </div>
         )}
 
-        {/* Gateway Top Bar */}
-        <div className="border-b border-slate-800 bg-slate-900/90">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        {/* Gateway Institutional Header */}
+        <div className="bg-white border-b border-slate-200 border-t-[3px] border-t-[#0B2545]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center shadow-lg">
-                <Activity className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-[#0B2545] flex items-center justify-center shadow-sm">
+                <Activity className="w-5 h-5 text-white" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-lg tracking-tight">OrthoSense ACL</span>
-                  <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold">
+                  <span className="font-bold text-lg tracking-tight text-[#0B2545]">OrthoSense ACL</span>
+                  <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">
                     CP-MD-11 • V5
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">
-                  B2B2C Smart Knee Sleeve &amp; Tele-Rehabilitation Platform • DSCE Medical Electronics
+                <p className="text-xs text-slate-500">
+                  Post-Surgical Smart Knee Sleeve &amp; Tele-Rehabilitation Platform • DSCE Medical Electronics
                 </p>
               </div>
             </div>
@@ -2473,7 +2482,7 @@ function OrthoSenseApp() {
                 setAuthSession({ role: 'evaluator', hospitalId: 'DSCE-ORTHO', therapistName: 'CIE Review Panel' });
                 setActiveTab('hardware');
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-bold text-slate-200 hover:text-white border border-slate-700 transition"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-[#0B2545] text-xs font-semibold text-slate-700 hover:text-white border border-slate-300 transition"
             >
               <Cpu className="w-3.5 h-3.5" /> Hardware Pinout &amp; 30s Clinical Benchmark
             </button>
@@ -2481,38 +2490,38 @@ function OrthoSenseApp() {
         </div>
 
         {/* Gateway Main Two-Portal Cards */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-9">
           <div className="text-center max-w-2xl mx-auto mb-8">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-bold mb-3">
-              <ShieldCheck className="w-3.5 h-3.5" /> Verified Hospital Isolation + Fast2SMS Patient OTP Security
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold tracking-wide mb-3">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-700" /> Verified Facility Isolation • Fast2SMS Patient OTP Security
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              ACL Post-Surgical Rehabilitation Access Gateway
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B2545]">
+              ACL Post-Surgical Rehabilitation Access Portal
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              Hospitals enroll purchased sleeves under verified HFR/KPME credentials, issue QR codes, and monitor patient home recovery live at 50 Hz.
+            <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+              Verified hospitals enroll issued smart knee sleeves under HFR/KPME credentials, share patient QR links, and monitor home rehabilitation telemetry at 50 Hz.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* LEFT CARD: HOSPITAL-WISE PHYSIOTHERAPIST LOGIN */}
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="bg-white border border-slate-200 border-t-[3px] border-t-teal-700 rounded-xl p-6 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center">
-                      <Building2 className="w-5 h-5 text-teal-400" />
+                <div className="flex items-center justify-between mb-5 pb-3.5 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center">
+                      <Building2 className="w-5 h-5 text-teal-700" />
                     </div>
                     <div>
-                      <h2 className="font-bold text-base text-white">Verified Hospital / Physiotherapist Login</h2>
-                      <p className="text-[11px] text-slate-400">Multi-tenant clinic dashboard • Enroll patients &amp; push RX</p>
+                      <h2 className="font-semibold text-base text-slate-900">Hospital &amp; Physiotherapist Login</h2>
+                      <p className="text-xs text-slate-500">Multi-tenant clinical portal • Patient enrollment &amp; RX push</p>
                     </div>
                   </div>
                 </div>
 
-                <form onSubmit={handleHospitalLogin} className="space-y-3.5 text-xs">
+                <form onSubmit={handleHospitalLogin} className="space-y-4 text-xs">
                   <div>
-                    <label className="font-bold text-slate-300 block mb-1">Registered Hospital / Rehab Centre</label>
+                    <label className="font-semibold text-slate-700 block mb-1.5">Registered Hospital / Rehab Centre</label>
                     <select
                       value={hospLoginForm.hospitalId}
                       onChange={(e) => {
@@ -2520,7 +2529,7 @@ function OrthoSenseApp() {
                         setHospLoginForm({ hospitalId: h.id, therapistId: h.therapists[0].id, pin: '' });
                         setHospLoginError('');
                       }}
-                      className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-white font-semibold"
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2.5 text-slate-900 font-medium focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10"
                     >
                       {VERIFIED_HOSPITALS.map((h) => (
                         <option key={h.id} value={h.id}>
@@ -2528,11 +2537,11 @@ function OrthoSenseApp() {
                         </option>
                       ))}
                     </select>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] font-mono text-emerald-400">
-                      <span className="inline-flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                        <BadgeCheck className="w-3 h-3" /> ABDM HFR: {selectedLoginHosp.hfrId}
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                      <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200 font-medium">
+                        <BadgeCheck className="w-3 h-3 text-emerald-700" /> ABDM HFR: {selectedLoginHosp.hfrId}
                       </span>
-                      <span className="bg-slate-800 px-2 py-0.5 rounded text-slate-300">
+                      <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-slate-700">
                         KPME: {selectedLoginHosp.kpmeReg}
                       </span>
                     </div>
@@ -2540,29 +2549,29 @@ function OrthoSenseApp() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="font-bold text-slate-300 block mb-1">Clinician ID</label>
+                      <label className="font-semibold text-slate-700 block mb-1.5">Clinician ID</label>
                       <input
                         type="text"
                         value={hospLoginForm.therapistId}
                         onChange={(e) => setHospLoginForm({ ...hospLoginForm, therapistId: e.target.value })}
-                        className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-mono text-white"
+                        className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:outline-none focus:border-teal-700"
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-slate-300 block mb-1">4-Digit Clinician PIN</label>
+                      <label className="font-semibold text-slate-700 block mb-1.5">4-Digit Clinician PIN</label>
                       <input
                         type="password"
                         maxLength={4}
                         value={hospLoginForm.pin}
                         onChange={(e) => setHospLoginForm({ ...hospLoginForm, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })}
                         placeholder="••••"
-                        className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-mono text-white tracking-widest"
+                        className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 font-mono text-slate-900 tracking-widest focus:outline-none focus:border-teal-700"
                       />
                     </div>
                   </div>
 
                   {hospLoginError && (
-                    <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-[11px]">
+                    <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px]">
                       {hospLoginError}
                     </div>
                   )}
@@ -2570,9 +2579,9 @@ function OrthoSenseApp() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="submit"
-                      className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold flex items-center justify-center gap-1.5 shadow transition"
+                      className="flex-1 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold flex items-center justify-center gap-1.5 transition"
                     >
-                      <Stethoscope className="w-4 h-4" /> Enter Physiotherapist Dashboard
+                      <Stethoscope className="w-4 h-4" /> Enter Physiotherapist Portal
                     </button>
                     <button
                       type="button"
@@ -2582,7 +2591,7 @@ function OrthoSenseApp() {
                         setHospLoginError('');
                         triggerToast(`Filled verified demo PIN for ${t.name} (${selectedLoginHosp.id})`);
                       }}
-                      className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold border border-slate-700 transition"
+                      className="px-3.5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 transition"
                     >
                       Quick Fill Demo
                     </button>
@@ -2590,37 +2599,37 @@ function OrthoSenseApp() {
                 </form>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">New hospital or physiotherapy centre?</span>
+              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-slate-500">New hospital or physiotherapy clinic?</span>
                 <button
                   type="button"
                   onClick={() => setShowHospitalRegisterModal(true)}
-                  className="text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1"
+                  className="text-teal-700 hover:text-teal-900 font-semibold flex items-center gap-1"
                 >
-                  Request HFR/KPME Verification <ArrowRight className="w-3 h-3" />
+                  Request HFR/KPME Verification <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
             {/* RIGHT CARD: PATIENT COMPANION LOGIN (FAST2SMS OTP + DIRECT DEMO TELEMETRY) */}
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="bg-white border border-slate-200 border-t-[3px] border-t-[#0B2545] rounded-xl p-6 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-2.5 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center">
-                    <UserCheck className="w-5 h-5 text-sky-400" />
+                <div className="flex items-center gap-3 mb-5 pb-3.5 border-b border-slate-100">
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center">
+                    <UserCheck className="w-5 h-5 text-[#0B2545]" />
                   </div>
                   <div>
-                    <h2 className="font-bold text-base text-white">Patient Companion Login</h2>
-                    <p className="text-[11px] text-slate-400">Daily home exercise login via Fast2SMS OTP • Or scan clinic QR</p>
+                    <h2 className="font-semibold text-base text-slate-900">Patient Companion Login</h2>
+                    <p className="text-xs text-slate-500">Daily home session login via Fast2SMS OTP or clinic QR</p>
                   </div>
                 </div>
 
                 {otpStep === 'enter_phone' ? (
-                  <form onSubmit={handleLookupPatientByPhone} className="space-y-3.5 text-xs">
+                  <form onSubmit={handleLookupPatientByPhone} className="space-y-4 text-xs">
                     <div>
-                      <label className="font-bold text-slate-300 block mb-1">Registered Patient Mobile Number</label>
+                      <label className="font-semibold text-slate-700 block mb-1.5">Registered Patient Mobile Number</label>
                       <div className="flex items-center gap-2">
-                        <span className="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-slate-400">+91</span>
+                        <span className="px-3 py-2.5 rounded-lg bg-slate-100 border border-slate-300 font-mono text-slate-600 font-medium">+91</span>
                         <input
                           type="tel"
                           maxLength={10}
@@ -2630,13 +2639,13 @@ function OrthoSenseApp() {
                             setOtpStatusMsg({ type: '', text: '' });
                           }}
                           placeholder="10-digit enrolled mobile number"
-                          className="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 font-mono text-white"
+                          className="flex-1 min-w-0 rounded-lg bg-white border border-slate-300 px-3 py-2.5 font-mono text-slate-900 focus:outline-none focus:border-[#0B2545]"
                         />
                       </div>
                     </div>
 
                     {otpStatusMsg.text && (
-                      <div className={`p-2.5 rounded-xl text-[11px] border ${otpStatusMsg.type === 'error' ? 'bg-rose-950/60 border-rose-500/40 text-rose-200' : 'bg-sky-950/60 border-sky-500/40 text-sky-200'}`}>
+                      <div className={`p-2.5 rounded-lg text-[11px] border ${otpStatusMsg.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
                         {otpStatusMsg.text}
                       </div>
                     )}
@@ -2644,31 +2653,31 @@ function OrthoSenseApp() {
                     <button
                       type="submit"
                       disabled={otpBusy}
-                      className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 shadow transition"
+                      className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-2 transition"
                     >
                       <Smartphone className="w-4 h-4" /> {otpBusy ? 'Looking Up & Sending OTP...' : 'Send Fast2SMS Login OTP'}
                     </button>
                   </form>
                 ) : (
                   <form onSubmit={handleVerifyPatientOtp} className="space-y-3 text-xs">
-                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-white">{otpTargetPatient?.name} ({otpTargetPatient?.id})</div>
-                        <div className="text-[11px] text-teal-400 font-mono">
+                        <div className="font-semibold text-slate-900">{otpTargetPatient?.name} ({otpTargetPatient?.id})</div>
+                        <div className="text-[11px] text-teal-700 font-mono">
                           Sleeve {otpTargetPatient?.sleeveSerial} • {maskPhone(otpTargetPatient?.phone || otpPhoneInput)}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => { setOtpStep('enter_phone'); setOtpCodeInput(''); setOtpStatusMsg({ type: '', text: '' }); }}
-                        className="text-[11px] text-slate-400 hover:text-white underline"
+                        className="text-[11px] text-slate-500 hover:text-slate-900 underline font-medium"
                       >
                         Change
                       </button>
                     </div>
 
                     {otpStatusMsg.text && (
-                      <div className={`p-2.5 rounded-xl text-[11px] border ${otpStatusMsg.type === 'error' ? 'bg-rose-950/60 border-rose-500/40 text-rose-200' : otpStatusMsg.type === 'success' ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200' : 'bg-amber-950/50 border-amber-500/40 text-amber-200'}`}>
+                      <div className={`p-2.5 rounded-lg text-[11px] border ${otpStatusMsg.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : otpStatusMsg.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
                         {otpStatusMsg.text}
                       </div>
                     )}
@@ -2681,12 +2690,12 @@ function OrthoSenseApp() {
                         value={otpCodeInput}
                         onChange={(e) => setOtpCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="4-digit OTP / PIN"
-                        className="flex-1 min-w-0 text-center font-mono text-lg font-black tracking-[0.35em] rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-white"
+                        className="flex-1 min-w-0 text-center font-mono text-lg font-bold tracking-[0.35em] rounded-lg bg-white border border-slate-300 px-2 py-2 text-slate-900 focus:outline-none focus:border-[#0B2545]"
                       />
                       <button
                         type="submit"
                         disabled={otpBusy || otpCodeInput.length !== 4}
-                        className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold"
+                        className="shrink-0 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white font-semibold transition"
                       >
                         Verify
                       </button>
@@ -2696,7 +2705,7 @@ function OrthoSenseApp() {
                         type="button"
                         disabled={otpBusy}
                         onClick={() => triggerFast2SmsOtp(otpTargetPatient)}
-                        className="text-[11px] text-sky-400 hover:text-sky-300 font-semibold disabled:opacity-50"
+                        className="text-[11px] text-[#0B2545] hover:underline font-semibold disabled:opacity-50"
                       >
                         {otpBusy ? 'Sending...' : 'Resend Fast2SMS OTP'}
                       </button>
@@ -2706,10 +2715,10 @@ function OrthoSenseApp() {
               </div>
 
               {/* Track A: Instant Direct-Access Demo Telemetry Profiles for Viva Panel */}
-              <div className="mt-5 pt-4 border-t border-slate-800">
+              <div className="mt-5 pt-4 border-t border-slate-100">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                    Viva Showcase • Direct Telemetry Profiles (No Login Required)
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Evaluation Showcase • Direct Telemetry Profiles (No Login)
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -2722,10 +2731,10 @@ function OrthoSenseApp() {
                       key={demo.id}
                       type="button"
                       onClick={() => handleLaunchDemoTelemetryProfile(demo.id)}
-                      className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 text-left transition"
+                      className="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-left transition"
                     >
-                      <div className="text-xs font-bold text-white">{demo.label}</div>
-                      <div className="text-[10px] font-mono text-sky-400">{demo.sub}</div>
+                      <div className="text-xs font-semibold text-slate-900">{demo.label}</div>
+                      <div className="text-[10px] font-mono text-teal-700 font-medium mt-0.5">{demo.sub}</div>
                     </button>
                   ))}
                 </div>
@@ -2744,17 +2753,17 @@ function OrthoSenseApp() {
   const holdProgressPct = rx.holdSec > 0 ? Math.min(100, Math.round((holdElapsedSec / rx.holdSec) * 100)) : 100;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-12">
+    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 font-sans pb-14">
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-sky-500/40">
-          <CheckCircle2 className="w-5 h-5 text-teal-400 shrink-0" />
-          <span className="text-sm font-medium">{toastMessage}</span>
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-[#0B2545] text-white px-4 py-3 rounded-lg shadow-lg border border-slate-700">
+          <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+          <span className="text-xs font-medium">{toastMessage}</span>
         </div>
       )}
 
       {/* Post-Set Pain & Swelling Check-In Modal */}
       {showPainModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
@@ -2821,7 +2830,7 @@ function OrthoSenseApp() {
 
       {/* Priority 2: Enroll New Live Patient Modal */}
       {showEnrollModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
@@ -2936,7 +2945,7 @@ function OrthoSenseApp() {
 
       {/* Priority 2: Role-Locked Patient QR Code & Join Link Modal */}
       {qrPatient && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-center">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -2993,7 +3002,7 @@ function OrthoSenseApp() {
                   navigator.clipboard?.writeText(buildPatientJoinUrl(qrPatient.id, qrPatient.hospitalId || activeHospitalId));
                   triggerToast('Copied Patient Join Link!');
                 }}
-                className="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
               >
                 <Copy className="w-3.5 h-3.5" /> Copy Join Link
               </button>
@@ -3011,46 +3020,46 @@ function OrthoSenseApp() {
       {/* =====================================================================
           1. TOP INSTITUTIONAL & HARDWARE TELEMETRY HEADER (NON-STICKY / NO OVERLAP)
          ===================================================================== */}
-      <header className="bg-slate-900 text-white border-b border-slate-800 shadow-md">
+      <header className="bg-white text-slate-900 border-b border-slate-200 border-t-[3px] border-t-[#0B2545] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center shadow-inner">
-              <Activity className="w-6 h-6 text-white" />
+            <div className="w-9 h-9 rounded-lg bg-[#0B2545] flex items-center justify-center shadow-sm">
+              <Activity className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-lg tracking-tight text-white">OrthoSense ACL</span>
-                <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold">
+                <span className="font-bold text-base tracking-tight text-[#0B2545]">OrthoSense ACL</span>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">
                   CP-MD-11 • V5
                 </span>
                 {isClinicianRole && (
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30 flex items-center gap-1">
-                    <BadgeCheck className="w-3 h-3" /> {activeHospital.id}
+                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1">
+                    <BadgeCheck className="w-3 h-3 text-teal-700" /> {activeHospital.id}
                   </span>
                 )}
                 {isLockedPatientRole && (
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-blue-50 text-[#0B2545] border border-blue-200">
                     {authSession?.verifiedBy === 'demo_direct' ? 'Demo Telemetry Mode' : 'Verified Patient Mode'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400">
-                {activeHospital.name} • Case: <span className="text-teal-300 font-semibold">{activePatient.name}</span>
+              <p className="text-xs text-slate-500">
+                {activeHospital.name} • Case: <span className="text-slate-900 font-semibold">{activePatient.name}</span>
                 {activePatient.sleeveSerial && (
-                  <span className="ml-1.5 font-mono text-[11px] text-slate-300">({activePatient.sleeveSerial})</span>
+                  <span className="ml-1.5 font-mono text-[11px] text-teal-700">({activePatient.sleeveSerial})</span>
                 )}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
             {isLockedPatientRole && (
               <>
                 <button
                   onClick={() => setShowBridgeModal(!showBridgeModal)}
-                  className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition"
+                  className="flex items-center gap-1.5 text-teal-700 hover:text-teal-900 font-semibold transition"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="w-2 h-2 rounded-full bg-teal-600" />
                   <Bluetooth className="w-3.5 h-3.5" />
                   {hwConnectionMode === 'web_ble'
                     ? 'ESP32 BLE Live'
@@ -3060,7 +3069,7 @@ function OrthoSenseApp() {
                     ? 'Wokwi Live Bridge'
                     : 'Connect Hardware / Wokwi'}
                 </button>
-                <span className="hidden md:inline text-slate-600">|</span>
+                <span className="hidden md:inline text-slate-300">|</span>
               </>
             )}
             <button
@@ -3071,24 +3080,24 @@ function OrthoSenseApp() {
               }}
               className={`flex items-center gap-1 font-semibold transition ${
                 cloudStatus === 'connected'
-                  ? 'text-sky-300 hover:text-sky-200'
+                  ? 'text-[#0B2545] hover:text-teal-700'
                   : cloudStatus === 'error'
-                  ? 'text-rose-400'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'text-rose-700'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
               title="Toggle Live Firebase Sync / Offline Fallback"
             >
-              {cloudSyncEnabled ? <Cloud className="w-3.5 h-3.5" /> : <CloudOff className="w-3.5 h-3.5" />}
-              {cloudStatus === 'connected' ? 'Cloud Live' : cloudStatus === 'syncing' ? 'Syncing...' : cloudStatus === 'error' ? 'Cloud Err' : 'Offline Mode'}
+              {cloudSyncEnabled ? <Cloud className="w-3.5 h-3.5 text-teal-700" /> : <CloudOff className="w-3.5 h-3.5 text-slate-400" />}
+              {cloudStatus === 'connected' ? 'Cloud Synced' : cloudStatus === 'syncing' ? 'Syncing...' : cloudStatus === 'error' ? 'Cloud Err' : 'Offline Mode'}
             </button>
             {isLockedPatientRole && (
               <>
-                <span className="hidden lg:inline text-slate-600">|</span>
-                <span className="hidden lg:inline font-mono text-sky-300">0x68: {thighAngle.toFixed(1)}°</span>
-                <span className="hidden lg:inline text-slate-600">|</span>
-                <span className="hidden lg:inline font-mono text-teal-300">0x69: {shankAngle.toFixed(1)}°</span>
-                <span className="hidden lg:inline text-slate-600">|</span>
-                <span className={`hidden sm:inline font-mono ${isValgusAlert ? 'text-rose-400 font-bold' : 'text-amber-300'}`}>
+                <span className="hidden lg:inline text-slate-300">|</span>
+                <span className="hidden lg:inline font-mono text-slate-700">0x68: {thighAngle.toFixed(1)}°</span>
+                <span className="hidden lg:inline text-slate-300">|</span>
+                <span className="hidden lg:inline font-mono text-teal-700">0x69: {shankAngle.toFixed(1)}°</span>
+                <span className="hidden lg:inline text-slate-300">|</span>
+                <span className={`hidden sm:inline font-mono ${isValgusAlert ? 'text-rose-700 font-bold' : 'text-slate-700'}`}>
                   Valgus: {valgusAngle.toFixed(1)}°
                 </span>
               </>
@@ -3097,19 +3106,19 @@ function OrthoSenseApp() {
 
           <div className="flex flex-wrap items-center gap-2">
             {isClinicianRole && (
-              <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
                 <button
                   onClick={() => setActiveTab('clinician')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    activeTab === 'clinician' ? 'bg-teal-500 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                    activeTab === 'clinician' ? 'bg-[#0B2545] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   <Stethoscope className="w-3.5 h-3.5" /> Physiotherapist Portal
                 </button>
                 <button
                   onClick={() => setActiveTab('hardware')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    activeTab === 'hardware' ? 'bg-indigo-500 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                    activeTab === 'hardware' ? 'bg-[#0B2545] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   <Cpu className="w-3.5 h-3.5" /> ESP32 &amp; Filter Specs
@@ -3117,13 +3126,13 @@ function OrthoSenseApp() {
               </div>
             )}
             {authSession?.role === 'evaluator' && (
-              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-semibold">
-                <Cpu className="w-3.5 h-3.5" /> Review Panel • Hardware &amp; Benchmark
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-[#0B2545] border border-slate-200 text-xs font-semibold">
+                <Cpu className="w-3.5 h-3.5 text-teal-700" /> Review Panel • Hardware &amp; Benchmark
               </span>
             )}
             <button
               onClick={handleSignOut}
-              className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-xs font-semibold transition"
               title="Sign Out to Portal Gateway"
             >
               <LogOut className="w-3.5 h-3.5" /> Sign Out
@@ -3132,43 +3141,43 @@ function OrthoSenseApp() {
         </div>
 
         {showBridgeModal && (
-          <div className="bg-slate-950 border-t border-slate-800 px-4 sm:px-6 py-4">
+          <div className="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-4">
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-                  <Radio className="w-4 h-4 animate-pulse" /> Real-Time ESP32 &amp; Wokwi V4 Telemetry
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0B2545]">
+                  <Radio className="w-4 h-4 text-teal-700" /> Real-Time ESP32 &amp; Wokwi V5 Telemetry
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600">
                   Streams Dual-IMU pitch, dynamic knee valgus, velocity, and UART RX thresholds over Wokwi bridge, Built-In Sim, BLE, or USB Serial.
                 </p>
-                <div className="text-[11px] font-mono text-emerald-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-800 truncate">
+                <div className="text-[11px] font-mono text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-200 truncate">
                   Rx: {lastJsonPacket}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={openLinkedWokwiTab}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> 1. Open Saved Wokwi Project
                 </button>
                 <button
                   onClick={openSplitScreenHardwareEmulator}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white text-xs font-semibold transition"
                 >
                   <Cpu className="w-3.5 h-3.5" /> 2. Built-In Virtual ESP32
                 </button>
                 <button
                   onClick={connectWebBluetoothESP32}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition"
                 >
-                  <Bluetooth className="w-3.5 h-3.5" /> 3. ESP32 BLE
+                  <Bluetooth className="w-3.5 h-3.5 text-[#0B2545]" /> 3. ESP32 BLE
                 </button>
                 <button
                   onClick={connectWebSerialESP32}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow transition"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition"
                 >
-                  <Usb className="w-3.5 h-3.5" /> 4. USB Serial
+                  <Usb className="w-3.5 h-3.5 text-teal-700" /> 4. USB Serial
                 </button>
               </div>
               <div className="flex items-center gap-2">
@@ -3177,14 +3186,14 @@ function OrthoSenseApp() {
                   value={wokwiPasteInput}
                   onChange={(e) => setWokwiPasteInput(e.target.value)}
                   placeholder='Paste JSON e.g. {"thigh":8,"shank":98,"knee":90,"valgus":2.1}'
-                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono text-white"
+                  className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#0B2545]"
                 />
                 <button
                   onClick={() => {
                     ingestHardwareJsonLine(wokwiPasteInput);
                     setWokwiPasteInput('');
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700"
+                  className="px-3 py-1.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-xs font-semibold text-white transition"
                 >
                   Inject
                 </button>
@@ -3200,54 +3209,54 @@ function OrthoSenseApp() {
       {isLockedPatientRole && activeTab === 'patient' && (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4">
         <div
-          className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3 rounded-xl border transition-all duration-300 ${
+          className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3 rounded-xl border border-l-4 transition-all duration-300 ${
             isOverFlexion || isValgusAlert
-              ? 'bg-rose-950 text-rose-100 border-rose-500 shadow-lg shadow-rose-500/20'
+              ? 'bg-rose-50 text-rose-950 border-rose-200 border-l-rose-600 shadow-sm'
               : rehabState === 'HOLDING_TARGET'
-              ? 'bg-indigo-950 text-indigo-100 border-indigo-400 shadow-lg'
+              ? 'bg-blue-50 text-blue-950 border-blue-200 border-l-blue-700 shadow-sm'
               : rehabState === 'TARGET_REACHED'
-              ? 'bg-emerald-950 text-emerald-100 border-emerald-500 shadow-lg'
+              ? 'bg-teal-50 text-teal-950 border-teal-200 border-l-teal-700 shadow-sm'
               : buzzerBanner.type === 'rep_done'
-              ? 'bg-sky-950 text-sky-100 border-sky-500'
+              ? 'bg-emerald-50 text-emerald-950 border-emerald-200 border-l-emerald-600 shadow-sm'
               : buzzerBanner.type === 'calibrated'
-              ? 'bg-amber-950 text-amber-100 border-amber-500'
-              : 'bg-white text-slate-700 border-slate-200 shadow-sm'
+              ? 'bg-amber-50 text-amber-950 border-amber-200 border-l-amber-600 shadow-sm'
+              : 'bg-white text-slate-800 border-slate-200 border-l-[#0B2545] shadow-sm'
           }`}
         >
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                 isOverFlexion || isValgusAlert
-                  ? 'bg-rose-500 text-white animate-pulse'
+                  ? 'bg-rose-600 text-white animate-pulse'
                   : rehabState === 'HOLDING_TARGET'
-                  ? 'bg-indigo-500 text-white animate-pulse'
+                  ? 'bg-blue-700 text-white'
                   : rehabState === 'TARGET_REACHED'
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'bg-slate-100 text-sky-600'
+                  ? 'bg-teal-700 text-white'
+                  : 'bg-slate-100 text-[#0B2545] border border-slate-200'
               }`}
             >
-              {isOverFlexion || isValgusAlert ? <AlertTriangle className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+              {isOverFlexion || isValgusAlert ? <AlertTriangle className="w-5 h-5" /> : <Zap className="w-4 h-4" />}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-400">
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-[#0B2545] border border-slate-200">
                   State: {rehabState}
                 </span>
-                <span className="text-xs font-mono opacity-80">
+                <span className="text-xs font-mono text-slate-600">
                   Target &gt;={rx.targetDeg}° • Max Safe &lt;={rx.maxSafeDeg}° • Hold {rx.holdSec}s • Reset &lt;={rx.resetDeg}°
                 </span>
                 {firmwareRxEcho && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-400/30">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
                     FW Echo: {firmwareRxEcho.tgt}°/{firmwareRxEcho.hold}s
                   </span>
                 )}
                 {isVelocityAlert && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500 text-slate-950">
-                    TEMPO TOO FAST ({Math.abs(angularVelocity).toFixed(0)}°/s)
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                    TEMPO HIGH ({Math.abs(angularVelocity).toFixed(0)}°/s)
                   </span>
                 )}
               </div>
-              <p className="text-sm font-semibold mt-0.5">
+              <p className="text-sm font-semibold mt-0.5 text-slate-900">
                 {isOverFlexion
                   ? `GRAFT PROTECTION ALARM: Knee angle (${displayedKneeAngle.toFixed(1)}°) exceeds ${rx.maxSafeDeg}° safety cap! Ease back immediately.`
                   : isValgusAlert
@@ -3261,13 +3270,13 @@ function OrthoSenseApp() {
             <>
                 <button
                   onClick={openLinkedWokwiTab}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 transition flex items-center gap-1"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Link Wokwi.com
                 </button>
                 <button
                   onClick={openSplitScreenHardwareEmulator}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-500 transition flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0B2545] text-white hover:bg-[#133866] transition flex items-center gap-1"
                 >
                   <Cpu className="w-3.5 h-3.5" /> Built-In ESP32 Sim
                 </button>
@@ -3276,8 +3285,8 @@ function OrthoSenseApp() {
               onClick={() => setVoiceCoachEnabled(!voiceCoachEnabled)}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
                 voiceCoachEnabled
-                  ? 'bg-indigo-500/20 border-indigo-400 text-indigo-400'
-                  : 'bg-slate-200/80 border-slate-300 text-slate-600'
+                  ? 'bg-blue-50 border-blue-300 text-[#0B2545]'
+                  : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
               }`}
             >
               {voiceCoachEnabled ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
@@ -3287,8 +3296,8 @@ function OrthoSenseApp() {
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
                 soundEnabled
-                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-500'
-                  : 'bg-slate-200/80 border-slate-300 text-slate-600'
+                  ? 'bg-teal-50 border-teal-300 text-teal-800'
+                  : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
               }`}
             >
               {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -3317,14 +3326,14 @@ function OrthoSenseApp() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={handleZeroCalibration}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Zero-Offset (0°)
+                    <RotateCcw className="w-3.5 h-3.5 text-amber-700" /> Zero-Offset (0°)
                   </button>
                   <button
                     onClick={() => setIsAutoSimulating(!isAutoSimulating)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition ${
-                      isAutoSimulating ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+                      isAutoSimulating ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'bg-[#0B2545] hover:bg-[#133866] text-white'
                     }`}
                   >
                     {isAutoSimulating ? (
@@ -3389,26 +3398,26 @@ function OrthoSenseApp() {
               )}
 
               {/* Interactive Anatomical SVG Knee Rig + Live Biomechanics */}
-              <div className="mt-4 relative bg-slate-900 rounded-2xl p-4 overflow-hidden border border-slate-800">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="mt-4 relative bg-[#F8FAFC] rounded-xl p-4 overflow-hidden border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-300 font-mono text-xs">
+                    <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[#0B2545] font-mono text-xs font-medium">
                       Thigh (0x68): {thighAngle.toFixed(1)}°
                     </span>
-                    <span className="px-2 py-1 rounded-lg bg-teal-500/20 border border-teal-400/30 text-teal-300 font-mono text-xs">
+                    <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-teal-800 font-mono text-xs font-medium">
                       Shank (0x69): {shankAngle.toFixed(1)}°
                     </span>
                     <span
-                      className={`px-2 py-1 rounded-lg font-mono text-xs border ${
+                      className={`px-2.5 py-1 rounded-md font-mono text-xs font-semibold border ${
                         isValgusAlert
-                          ? 'bg-rose-500/30 border-rose-400 text-rose-200 animate-pulse'
-                          : 'bg-emerald-500/20 border-emerald-400/30 text-emerald-300'
+                          ? 'bg-rose-50 border-rose-300 text-rose-700 animate-pulse'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                       }`}
                     >
                       Valgus: {valgusAngle.toFixed(1)}° {isValgusAlert ? '(ALERT)' : '(OK)'}
                     </span>
                   </div>
-                  <span className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-300 font-mono text-xs">
+                  <span className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-mono text-xs font-medium">
                     0° Offset: {zeroOffset.toFixed(1)}°
                   </span>
                 </div>
@@ -3424,46 +3433,46 @@ function OrthoSenseApp() {
                 />
 
                 {rehabState === 'HOLDING_TARGET' && (
-                  <div className="mt-2 bg-indigo-950/90 border border-indigo-400/50 rounded-xl p-2.5">
-                    <div className="flex justify-between text-xs font-bold text-indigo-200 mb-1">
+                  <div className="mt-2.5 bg-blue-50 border border-blue-200 rounded-lg p-2.5">
+                    <div className="flex justify-between text-xs font-semibold text-[#0B2545] mb-1">
                       <span className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 animate-spin" /> Isometric Hold Timer Active
+                        <Clock className="w-3.5 h-3.5 text-blue-700" /> Isometric Hold Timer Active
                       </span>
                       <span className="font-mono">
                         {holdElapsedSec.toFixed(1)}s / {rx.holdSec}.0s
                       </span>
                     </div>
-                    <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-indigo-400 to-emerald-400 transition-all duration-100"
+                        className="h-full bg-teal-700 transition-all duration-100"
                         style={{ width: `${holdProgressPct}%` }}
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="mt-3 grid grid-cols-4 gap-2 pt-3 border-t border-slate-800">
+                <div className="mt-3 grid grid-cols-4 gap-2 pt-3 border-t border-slate-200 bg-white rounded-lg p-2.5 border">
                   <div className="text-center">
-                    <div className="text-[10px] uppercase text-slate-400">Filtered θ_knee</div>
-                    <div className={`text-xl font-black font-mono ${isOverFlexion ? 'text-rose-400' : 'text-white'}`}>
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Filtered θ_knee</div>
+                    <div className={`text-xl font-bold font-mono ${isOverFlexion ? 'text-rose-700' : 'text-[#0B2545]'}`}>
                       {displayedKneeAngle.toFixed(1)}°
                     </div>
                   </div>
-                  <div className="text-center border-x border-slate-800">
-                    <div className="text-[10px] uppercase text-slate-400">Tempo (ω)</div>
-                    <div className={`text-xl font-black font-mono ${isVelocityAlert ? 'text-amber-400' : 'text-sky-300'}`}>
+                  <div className="text-center border-x border-slate-200">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Tempo (ω)</div>
+                    <div className={`text-xl font-bold font-mono ${isVelocityAlert ? 'text-amber-700' : 'text-slate-800'}`}>
                       {Math.abs(angularVelocity).toFixed(0)}°/s
                     </div>
                   </div>
-                  <div className="text-center border-r border-slate-800">
-                    <div className="text-[10px] uppercase text-slate-400">Live RMSE</div>
-                    <div className="text-xl font-black font-mono text-emerald-400">
+                  <div className="text-center border-r border-slate-200">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Live RMSE</div>
+                    <div className="text-xl font-bold font-mono text-teal-700">
                       ±{liveSignalMetrics.activeRmse}°
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[10px] uppercase text-slate-400">Live SNR</div>
-                    <div className="text-xl font-black font-mono text-teal-300">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Live SNR</div>
+                    <div className="text-xl font-bold font-mono text-slate-800">
                       {liveSignalMetrics.snrDb} dB
                     </div>
                   </div>
@@ -3650,7 +3659,7 @@ function OrthoSenseApp() {
                 </div>
                 <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-2">
                   <div
-                    className="bg-gradient-to-r from-sky-500 to-teal-500 h-full transition-all duration-300"
+                    className="bg-teal-700 h-full transition-all duration-300"
                     style={{ width: `${repProgressPct}%` }}
                   />
                 </div>
@@ -3661,17 +3670,17 @@ function OrthoSenseApp() {
               </div>
             </div>
 
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 border border-slate-700 shadow-sm">
+            <div className="bg-[#F0F7FF] text-slate-900 rounded-xl p-4 border border-blue-200 border-l-4 border-l-[#0B2545]">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-teal-400" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-300">
+                  <ShieldCheck className="w-4 h-4 text-[#0B2545]" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#0B2545]">
                     Active Clinician Prescription ({activePatient.id})
                   </span>
                 </div>
-                <span className="text-[11px] font-mono text-slate-400">Week {activePatient.postOpWeek} Post-Op</span>
+                <span className="text-[11px] font-mono text-slate-600 font-medium">Week {activePatient.postOpWeek} Post-Op</span>
               </div>
-              <p className="text-xs text-slate-200 leading-relaxed">{rx.clinicalNote}</p>
+              <p className="text-xs text-slate-700 leading-relaxed">{rx.clinicalNote}</p>
             </div>
 
             {/* Live Signal Processing Waveform Card */}
@@ -3696,7 +3705,7 @@ function OrthoSenseApp() {
                       onClick={() => setFilterMode(m.id)}
                       className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
                         filterMode === m.id
-                          ? 'bg-slate-900 text-white shadow'
+                          ? 'bg-[#0B2545] text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -3841,16 +3850,16 @@ function OrthoSenseApp() {
                         setActivePatientId(healedPat.id);
                         setRxDraft({ ...healedPat.prescription });
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
                         pat.id === activePatientId
-                          ? 'bg-slate-900 text-white border-slate-900 shadow'
+                          ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-sm'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
-                      {isLiveNow && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />}
+                      {isLiveNow && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
                       <span>{pat.id}: {pat.name} (Wk {pat.postOpWeek})</span>
                       {isLiveNow && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${pat.id === activePatientId ? 'bg-teal-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
                           {liveData.knee}°
                         </span>
                       )}
@@ -3862,13 +3871,13 @@ function OrthoSenseApp() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setShowEnrollModal(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white transition"
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Enroll Live Patient
                 </button>
                 <button
                   onClick={() => setQrPatient(activePatient)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0B2545] hover:bg-[#133866] text-white transition"
                 >
                   <QrCode className="w-3.5 h-3.5" /> Share Patient QR
                 </button>
@@ -3900,13 +3909,13 @@ function OrthoSenseApp() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleExportCSV}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition"
                 >
-                  <Download className="w-3.5 h-3.5" /> Export CSV
+                  <Download className="w-3.5 h-3.5 text-teal-700" /> Export CSV
                 </button>
                 <button
                   onClick={handlePrintHospitalPDF}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0B2545] hover:bg-[#133866] text-white transition"
                 >
                   <Printer className="w-3.5 h-3.5" /> Print Hospital PDF
                 </button>
@@ -3993,8 +4002,8 @@ function OrthoSenseApp() {
                       <div
                         className={`w-full rounded-t-lg transition-all duration-500 ${
                           item.week === 'Today'
-                            ? 'bg-gradient-to-t from-emerald-600 to-teal-400'
-                            : 'bg-gradient-to-t from-sky-600 to-teal-400'
+                            ? 'bg-teal-700'
+                            : 'bg-[#0B2545]'
                         }`}
                         style={{ height: `${Math.min(100, (item.peakRom / 135) * 100)}%` }}
                       />
@@ -4062,16 +4071,16 @@ function OrthoSenseApp() {
                 </div>
                 <button
                   onClick={handlePushClinicianPrescription}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-sky-700 text-white font-bold flex items-center justify-center gap-2 shadow transition"
+                  className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white font-semibold flex items-center justify-center gap-2 transition"
                 >
-                  <Send className="w-4 h-4 text-teal-400" /> Push Live Prescription to Patient &amp; ESP32
+                  <Send className="w-4 h-4 text-teal-300" /> Push Live Prescription to Patient &amp; ESP32
                 </button>
 
                 {/* Priority 3: Wokwi Serial Monitor UART Command Helper */}
-                <div className="bg-slate-950 text-emerald-300 rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-2">
+                <div className="bg-slate-50 text-slate-900 rounded-lg p-3 border border-slate-200 flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] text-slate-400 uppercase font-bold">Wokwi V4 Serial Monitor Command</div>
-                    <div className="font-mono text-xs font-bold mt-0.5">
+                    <div className="text-[10px] text-slate-500 uppercase font-semibold">Wokwi V5 Serial Monitor Command</div>
+                    <div className="font-mono text-xs font-semibold text-[#0B2545] mt-0.5">
                       RX:{rxDraft.targetDeg},{rxDraft.maxSafeDeg},{rxDraft.resetDeg},{rxDraft.holdSec}
                     </div>
                   </div>
@@ -4083,9 +4092,9 @@ function OrthoSenseApp() {
                       setTimeout(() => setCopiedRxCmd(false), 2000);
                       triggerToast(`Copied "${cmd}" for Wokwi Serial Monitor!`);
                     }}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1 transition"
+                    className="px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold flex items-center gap-1 transition"
                   >
-                    {copiedRxCmd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy RX
+                    {copiedRxCmd ? <Check className="w-3.5 h-3.5 text-teal-700" /> : <Copy className="w-3.5 h-3.5" />} Copy RX
                   </button>
                 </div>
               </div>
@@ -4121,7 +4130,7 @@ function OrthoSenseApp() {
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                         benchmarkTargetDeg === deg
-                          ? 'bg-slate-900 text-white shadow'
+                          ? 'bg-[#0B2545] text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -4132,8 +4141,8 @@ function OrthoSenseApp() {
                 <button
                   onClick={() => triggerAnimatedBenchmark(benchmarkTargetDeg)}
                   disabled={benchmarkRunning}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow transition ${
-                    benchmarkRunning ? 'bg-indigo-400 cursor-wait' : 'bg-indigo-600 hover:bg-indigo-700'
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-white text-xs font-semibold transition ${
+                    benchmarkRunning ? 'bg-slate-400 cursor-wait' : 'bg-[#0B2545] hover:bg-[#133866]'
                   }`}
                 >
                   <FlaskConical className={`w-3.5 h-3.5 ${benchmarkRunning ? 'animate-spin' : ''}`} />
@@ -4141,7 +4150,7 @@ function OrthoSenseApp() {
                 </button>
                 <button
                   onClick={handleExportBenchmarkCSV}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow transition"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" /> Export Benchmark CSV
                 </button>
@@ -4266,29 +4275,29 @@ function OrthoSenseApp() {
             </div>
 
             <div className="lg:col-span-6 space-y-6">
-              <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 shadow-sm">
-                <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
+              <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">
                   Mathematical Signal Processing &amp; Two-Way UART Commands
                 </span>
-                <h2 className="text-lg font-bold mb-3">Dual-IMU Fusion, Kalman Filter &amp; Firmware RX</h2>
-                <div className="space-y-3 font-mono text-xs bg-slate-950 p-4 rounded-xl border border-slate-800 text-sky-200">
+                <h2 className="text-lg font-bold text-slate-900 mb-3">Dual-IMU Fusion, Kalman Filter &amp; Firmware RX</h2>
+                <div className="space-y-3 font-mono text-xs bg-slate-50 p-4 rounded-xl border border-slate-200 text-slate-800">
                   <div>
-                    <span className="text-slate-400">// 1. Sagittal Pitch &amp; Coronal Roll</span>
-                    <div className="text-white mt-0.5">θ_acc,i = atan2(ay,i, sqrt(ax,i² + az,i²)) × (180 / π)</div>
-                    <div className="text-teal-300">φ_roll,i = atan2(ax,i, sqrt(ay,i² + az,i²)) × (180 / π)</div>
+                    <span className="text-slate-500">// 1. Sagittal Pitch &amp; Coronal Roll</span>
+                    <div className="text-[#0B2545] font-medium mt-0.5">θ_acc,i = atan2(ay,i, sqrt(ax,i² + az,i²)) × (180 / π)</div>
+                    <div className="text-teal-800 font-medium">φ_roll,i = atan2(ax,i, sqrt(ay,i² + az,i²)) × (180 / π)</div>
                   </div>
                   <div>
-                    <span className="text-slate-400">// 2. Discrete Complementary Filter (fs = 50 Hz, α = 0.96)</span>
-                    <div className="text-white mt-0.5">θ_i(t) = α·[θ_i(t−dt) + ωx,i·dt] + (1−α)·θ_acc,i(t)</div>
+                    <span className="text-slate-500">// 2. Discrete Complementary Filter (fs = 50 Hz, α = 0.96)</span>
+                    <div className="text-[#0B2545] font-medium mt-0.5">θ_i(t) = α·[θ_i(t−dt) + ωx,i·dt] + (1−α)·θ_acc,i(t)</div>
                   </div>
                   <div>
-                    <span className="text-slate-400">// 3. Relative Knee Flexion &amp; Dynamic Valgus</span>
-                    <div className="text-emerald-300 mt-0.5">θ_knee(t) = |θ_shank(t) − θ_thigh(t)| − θ_offset</div>
-                    <div className="text-rose-300">φ_valgus(t) = |φ_shank(t) − φ_thigh(t)|  (Alert if &gt; 10.0°)</div>
+                    <span className="text-slate-500">// 3. Relative Knee Flexion &amp; Dynamic Valgus</span>
+                    <div className="text-emerald-800 font-medium mt-0.5">θ_knee(t) = |θ_shank(t) − θ_thigh(t)| − θ_offset</div>
+                    <div className="text-rose-700 font-medium">φ_valgus(t) = |φ_shank(t) − φ_thigh(t)|  (Alert if &gt; 10.0°)</div>
                   </div>
                   <div>
-                    <span className="text-slate-400">// 4. V4 Two-Way Firmware Serial Commands (Wokwi / USB)</span>
-                    <div className="text-amber-300 mt-0.5">{uartRxCommand} &nbsp;|&nbsp; CAL &nbsp;|&nbsp; RST</div>
+                    <span className="text-slate-500">// 4. V5 Two-Way Firmware Serial Commands (Wokwi / USB)</span>
+                    <div className="text-amber-800 font-semibold mt-0.5">{uartRxCommand} &nbsp;|&nbsp; CAL &nbsp;|&nbsp; RST</div>
                   </div>
                 </div>
               </div>
@@ -4296,23 +4305,23 @@ function OrthoSenseApp() {
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <div className="flex items-center justify-between mb-2">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">
                       One-Click Live Wokwi.com Bridge
                     </span>
-                    <h2 className="text-base font-bold text-slate-900">V4 Wokwi Console Telemetry Streamer (F12)</h2>
+                    <h2 className="text-base font-bold text-slate-900">V5 Wokwi Console Telemetry Streamer (F12)</h2>
                   </div>
                   <button
                     onClick={handleCopyBridgeSnippet}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B2545] hover:bg-teal-700 text-white text-xs font-semibold transition"
                   >
                     {copiedBridge ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedBridge ? 'Copied!' : 'Copy Script'}
                   </button>
                 </div>
-                <p className="text-xs text-slate-500 mb-3">
-                  Click <b>Link Wokwi.com</b> in the banner above, start the simulation, press <b>F12 -&gt; Console</b> in Wokwi, and paste:
+                <p className="text-xs text-slate-600 mb-3">
+                  Open the Patient view, click <b>Link Wokwi.com</b>, start the simulation, press <b>F12 -&gt; Console</b> in Wokwi, and paste:
                 </p>
-                <pre className="bg-slate-950 text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto border border-slate-800">
+                <pre className="bg-slate-50 text-slate-800 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto border border-slate-200">
                   {WOKWI_CONSOLE_BRIDGE_SNIPPET}
                 </pre>
               </div>
@@ -4354,59 +4363,59 @@ function KneeJointSVG({ thighAngle, kneeAngle, valgusAngle, targetDeg, maxSafeDe
   const isValgusBad = valgusAngle > 10;
 
   return (
-    <svg viewBox="0 0 440 215" className="w-full h-52 select-none">
+    <svg viewBox="0 0 440 215" className="w-full h-52 select-none bg-white rounded-lg border border-slate-200">
       <defs>
-        <pattern id="gridV4" width="22" height="22" patternUnits="userSpaceOnUse">
-          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#1e293b" strokeWidth="1" />
+        <pattern id="gridClinical" width="22" height="22" patternUnits="userSpaceOnUse">
+          <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#e2e8f0" strokeWidth="0.8" />
         </pattern>
       </defs>
-      <rect width="440" height="215" fill="url(#gridV4)" rx="12" />
+      <rect width="440" height="215" fill="url(#gridClinical)" rx="8" />
 
       <line
         x1={kneeX}
         y1={kneeY}
         x2={kneeX + 100 * Math.cos(thighRad - (targetDeg * Math.PI) / 180)}
         y2={kneeY - 100 * Math.sin(thighRad - (targetDeg * Math.PI) / 180)}
-        stroke="#10b981"
+        stroke="#0f766e"
         strokeWidth="1.5"
         strokeDasharray="4 4"
-        opacity="0.7"
+        opacity="0.85"
       />
       <line
         x1={kneeX}
         y1={kneeY}
         x2={kneeX + 90 * Math.cos(thighRad - (maxSafeDeg * Math.PI) / 180)}
         y2={kneeY - 90 * Math.sin(thighRad - (maxSafeDeg * Math.PI) / 180)}
-        stroke="#f43f5e"
-        strokeWidth="1.2"
+        stroke="#be123c"
+        strokeWidth="1.3"
         strokeDasharray="3 3"
-        opacity="0.55"
+        opacity="0.7"
       />
 
       {kneeAngle > 2 && (
         <path
           d={`M ${kneeX} ${kneeY} L ${startX} ${startY} A ${arcRadius} ${arcRadius} 0 ${largeArc} 1 ${endX} ${endY} Z`}
-          fill={isOverFlexion ? 'rgba(244,63,94,0.35)' : isTargetHit ? 'rgba(16,185,129,0.28)' : 'rgba(14,165,233,0.22)'}
-          stroke={isOverFlexion ? '#f43f5e' : isTargetHit ? '#10b981' : '#38bdf8'}
+          fill={isOverFlexion ? 'rgba(190,18,60,0.16)' : isTargetHit ? 'rgba(15,118,110,0.18)' : 'rgba(11,37,69,0.12)'}
+          stroke={isOverFlexion ? '#be123c' : isTargetHit ? '#0f766e' : '#0b2545'}
           strokeWidth="1.5"
         />
       )}
 
-      <line x1={hipX} y1={hipY} x2={kneeX} y2={kneeY} stroke="#334155" strokeWidth="26" strokeLinecap="round" />
-      <line x1={hipX} y1={hipY} x2={kneeX} y2={kneeY} stroke="#e2e8f0" strokeWidth="7" strokeLinecap="round" />
-      <line x1={kneeX} y1={kneeY} x2={ankleX} y2={ankleY} stroke="#334155" strokeWidth="22" strokeLinecap="round" />
-      <line x1={kneeX} y1={kneeY} x2={ankleX} y2={ankleY} stroke="#cbd5e1" strokeWidth="6" strokeLinecap="round" />
+      <line x1={hipX} y1={hipY} x2={kneeX} y2={kneeY} stroke="#cbd5e1" strokeWidth="26" strokeLinecap="round" />
+      <line x1={hipX} y1={hipY} x2={kneeX} y2={kneeY} stroke="#334155" strokeWidth="7" strokeLinecap="round" />
+      <line x1={kneeX} y1={kneeY} x2={ankleX} y2={ankleY} stroke="#cbd5e1" strokeWidth="22" strokeLinecap="round" />
+      <line x1={kneeX} y1={kneeY} x2={ankleX} y2={ankleY} stroke="#475569" strokeWidth="6" strokeLinecap="round" />
 
       <g transform={`translate(${(hipX + kneeX) / 2}, ${(hipY + kneeY) / 2 - 15})`}>
-        <rect x="-24" y="-10" width="48" height="20" rx="5" fill="#0284c7" stroke="#7dd3fc" strokeWidth="1.5" />
-        <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="bold" fontFamily="monospace">
+        <rect x="-25" y="-10" width="50" height="20" rx="4" fill="#0b2545" stroke="#ffffff" strokeWidth="1.2" />
+        <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="600" fontFamily="monospace">
           IMU 0x68
         </text>
       </g>
 
       <g transform={`translate(${(kneeX + ankleX) / 2 + 12}, ${(kneeY + ankleY) / 2})`}>
-        <rect x="-24" y="-10" width="48" height="20" rx="5" fill="#0d9488" stroke="#5eead4" strokeWidth="1.5" />
-        <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="bold" fontFamily="monospace">
+        <rect x="-25" y="-10" width="50" height="20" rx="4" fill="#0f766e" stroke="#ffffff" strokeWidth="1.2" />
+        <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="600" fontFamily="monospace">
           IMU 0x69
         </text>
       </g>
@@ -4414,29 +4423,29 @@ function KneeJointSVG({ thighAngle, kneeAngle, valgusAngle, targetDeg, maxSafeDe
       <circle
         cx={kneeX}
         cy={kneeY}
-        r="14"
-        fill={isOverFlexion ? '#e11d48' : isTargetHit ? '#10b981' : '#0ea5e9'}
-        stroke="#0f172a"
+        r="13"
+        fill={isOverFlexion ? '#be123c' : isTargetHit ? '#0f766e' : '#0b2545'}
+        stroke="#ffffff"
         strokeWidth="3"
       />
-      <circle cx={kneeX} cy={kneeY} r="4.5" fill="#ffffff" />
-      <circle cx={hipX} cy={hipY} r="7" fill="#64748b" stroke="#0f172a" strokeWidth="2" />
-      <circle cx={ankleX} cy={ankleY} r="6" fill="#94a3b8" stroke="#0f172a" strokeWidth="2" />
+      <circle cx={kneeX} cy={kneeY} r="4" fill="#ffffff" />
+      <circle cx={hipX} cy={hipY} r="6.5" fill="#475569" stroke="#ffffff" strokeWidth="2" />
+      <circle cx={ankleX} cy={ankleY} r="5.5" fill="#64748b" stroke="#ffffff" strokeWidth="2" />
 
-      <text x="14" y="200" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
-        Sagittal View • Green Dash: {targetDeg}° Target • Red Dash: {maxSafeDeg}° Safety Cap
+      <text x="14" y="200" fill="#475569" fontSize="9.2" fontFamily="monospace">
+        Sagittal Plane • Teal Dash: {targetDeg}° Target • Crimson Dash: {maxSafeDeg}° Safety Cap
       </text>
 
       <g>
-        <rect x="318" y="16" width="110" height="176" rx="10" fill="#0f172a" stroke={isValgusBad ? '#f43f5e' : '#334155'} strokeWidth="1.5" />
-        <text x="373" y="32" textAnchor="middle" fill={isValgusBad ? '#fda4af' : '#94a3b8'} fontSize="8.5" fontWeight="bold">
+        <rect x="318" y="16" width="110" height="176" rx="8" fill="#ffffff" stroke={isValgusBad ? '#be123c' : '#cbd5e1'} strokeWidth="1.5" />
+        <text x="373" y="32" textAnchor="middle" fill={isValgusBad ? '#be123c' : '#475569'} fontSize="8.5" fontWeight="bold">
           CORONAL VALGUS
         </text>
-        <line x1={cx} y1="45" x2={cx} y2="165" stroke="#334155" strokeWidth="1" strokeDasharray="3 3" />
-        <line x1={cx} y1="48" x2={cx - valgusShift} y2={cy} stroke="#38bdf8" strokeWidth="6" strokeLinecap="round" />
-        <line x1={cx - valgusShift} y1={cy} x2={cx} y2="162" stroke="#14b8a6" strokeWidth="6" strokeLinecap="round" />
-        <circle cx={cx - valgusShift} cy={cy} r="7" fill={isValgusBad ? '#f43f5e' : '#10b981'} stroke="#0f172a" strokeWidth="2" />
-        <text x="373" y="182" textAnchor="middle" fill={isValgusBad ? '#fda4af' : '#6ee7b7'} fontSize="9.5" fontWeight="bold" fontFamily="monospace">
+        <line x1={cx} y1="45" x2={cx} y2="165" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1={cx} y1="48" x2={cx - valgusShift} y2={cy} stroke="#0b2545" strokeWidth="5.5" strokeLinecap="round" />
+        <line x1={cx - valgusShift} y1={cy} x2={cx} y2="162" stroke="#0f766e" strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx={cx - valgusShift} cy={cy} r="6.5" fill={isValgusBad ? '#be123c' : '#0f766e'} stroke="#ffffff" strokeWidth="2" />
+        <text x="373" y="182" textAnchor="middle" fill={isValgusBad ? '#be123c' : '#0f766e'} fontSize="9.2" fontWeight="bold" fontFamily="monospace">
           {valgusAngle.toFixed(1)}° {isValgusBad ? 'COLLAPSE' : 'ALIGNED'}
         </text>
       </g>
@@ -4465,31 +4474,31 @@ function LiveWaveformChart({ data, targetDeg, maxSafeDeg, resetDeg, filterMode }
     data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${toX(i).toFixed(1)} ${toY(d[key]).toFixed(1)}`).join(' ');
 
   return (
-    <div className="w-full overflow-hidden rounded-xl bg-slate-950 p-2 border border-slate-800">
+    <div className="w-full overflow-hidden rounded-lg bg-[#FAFBFD] p-2 border border-slate-200">
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44">
         {[0, 45, 90, 135].map((tick) => (
           <g key={tick}>
-            <line x1={padL} y1={toY(tick)} x2={width - padR} y2={toY(tick)} stroke="#1e293b" strokeWidth="1" />
+            <line x1={padL} y1={toY(tick)} x2={width - padR} y2={toY(tick)} stroke="#e2e8f0" strokeWidth="1" />
             <text x={padL - 5} y={toY(tick) + 3} textAnchor="end" fill="#64748b" fontSize="9" fontFamily="monospace">
               {tick}°
             </text>
           </g>
         ))}
 
-        <line x1={padL} y1={toY(maxSafeDeg)} x2={width - padR} y2={toY(maxSafeDeg)} stroke="#f43f5e" strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />
-        <line x1={padL} y1={toY(targetDeg)} x2={width - padR} y2={toY(targetDeg)} stroke="#10b981" strokeWidth="1.2" strokeDasharray="4 4" />
-        <line x1={padL} y1={toY(resetDeg)} x2={width - padR} y2={toY(resetDeg)} stroke="#f59e0b" strokeWidth="1" strokeDasharray="3 3" />
+        <line x1={padL} y1={toY(maxSafeDeg)} x2={width - padR} y2={toY(maxSafeDeg)} stroke="#be123c" strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />
+        <line x1={padL} y1={toY(targetDeg)} x2={width - padR} y2={toY(targetDeg)} stroke="#0f766e" strokeWidth="1.2" strokeDasharray="4 4" />
+        <line x1={padL} y1={toY(resetDeg)} x2={width - padR} y2={toY(resetDeg)} stroke="#b45309" strokeWidth="1" strokeDasharray="3 3" />
 
-        <path d={buildPath('drift')} fill="none" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.55" />
-        <path d={buildPath('raw')} fill="none" stroke="#94a3b8" strokeWidth={filterMode === 'raw' ? '2.2' : '1.0'} opacity={filterMode === 'raw' ? '0.95' : '0.45'} />
-        <path d={buildPath('comp')} fill="none" stroke="#38bdf8" strokeWidth={filterMode === 'complementary' ? '2.6' : '1.4'} opacity={filterMode === 'complementary' ? '1' : '0.5'} />
-        <path d={buildPath('kalman')} fill="none" stroke="#818cf8" strokeWidth={filterMode === 'kalman' ? '2.6' : '1.4'} opacity={filterMode === 'kalman' ? '1' : '0.6'} />
+        <path d={buildPath('drift')} fill="none" stroke="#dc2626" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.6" />
+        <path d={buildPath('raw')} fill="none" stroke="#94a3b8" strokeWidth={filterMode === 'raw' ? '2.2' : '1.0'} opacity={filterMode === 'raw' ? '0.95' : '0.5'} />
+        <path d={buildPath('comp')} fill="none" stroke="#0369a1" strokeWidth={filterMode === 'complementary' ? '2.5' : '1.3'} opacity={filterMode === 'complementary' ? '1' : '0.5'} />
+        <path d={buildPath('kalman')} fill="none" stroke="#4338ca" strokeWidth={filterMode === 'kalman' ? '2.5' : '1.3'} opacity={filterMode === 'kalman' ? '1' : '0.6'} />
 
-        <text x={padL + 4} y={height - 4} fill="#38bdf8" fontSize="8.5" fontFamily="monospace">━ Comp (α=0.96)</text>
-        <text x={padL + 115} y={height - 4} fill="#818cf8" fontSize="8.5" fontFamily="monospace">━ 1D Kalman</text>
-        <text x={padL + 205} y={height - 4} fill="#94a3b8" fontSize="8.5" fontFamily="monospace">━ Raw Accel</text>
-        <text x={padL + 290} y={height - 4} fill="#ef4444" fontSize="8.5" fontFamily="monospace">┅ Gyro Drift</text>
-        <text x={padL + 380} y={height - 4} fill="#10b981" fontSize="8.5" fontFamily="monospace">┅ Target ({targetDeg}°)</text>
+        <text x={padL + 4} y={height - 4} fill="#0369a1" fontSize="8.5" fontWeight="600" fontFamily="monospace">━ Comp (α=0.96)</text>
+        <text x={padL + 115} y={height - 4} fill="#4338ca" fontSize="8.5" fontWeight="600" fontFamily="monospace">━ 1D Kalman</text>
+        <text x={padL + 205} y={height - 4} fill="#64748b" fontSize="8.5" fontFamily="monospace">━ Raw Accel</text>
+        <text x={padL + 290} y={height - 4} fill="#dc2626" fontSize="8.5" fontFamily="monospace">┅ Gyro Drift</text>
+        <text x={padL + 380} y={height - 4} fill="#0f766e" fontSize="8.5" fontWeight="600" fontFamily="monospace">┅ Target ({targetDeg}°)</text>
       </svg>
     </div>
   );
@@ -4508,28 +4517,28 @@ function BenchmarkComparisonSVG({ samples, revealCount }) {
   const sweepX = toX(visible.length - 1);
 
   return (
-    <div className="w-full overflow-hidden rounded-xl bg-slate-950 p-2.5 border border-slate-800">
+    <div className="w-full overflow-hidden rounded-lg bg-[#FAFBFD] p-2.5 border border-slate-200">
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44">
         {[0, 35, 70, 105, 140].map((tick) => (
           <g key={tick}>
-            <line x1={padL} y1={toY(tick)} x2={width - padR} y2={toY(tick)} stroke="#1e293b" strokeWidth="1" />
+            <line x1={padL} y1={toY(tick)} x2={width - padR} y2={toY(tick)} stroke="#e2e8f0" strokeWidth="1" />
             <text x={padL - 5} y={toY(tick) + 3} textAnchor="end" fill="#64748b" fontSize="8.5" fontFamily="monospace">{tick}°</text>
           </g>
         ))}
-        <path d={pathOf('gyroDrift')} fill="none" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.7" />
-        <path d={pathOf('raw')} fill="none" stroke="#94a3b8" strokeWidth="0.9" opacity="0.4" />
-        <path d={pathOf('truth')} fill="none" stroke="#10b981" strokeWidth="2.0" opacity="0.9" />
-        <path d={pathOf('comp')} fill="none" stroke="#38bdf8" strokeWidth="1.8" opacity="0.95" />
-        <path d={pathOf('kalman')} fill="none" stroke="#a78bfa" strokeWidth="1.8" opacity="0.95" />
+        <path d={pathOf('gyroDrift')} fill="none" stroke="#dc2626" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.7" />
+        <path d={pathOf('raw')} fill="none" stroke="#94a3b8" strokeWidth="0.9" opacity="0.5" />
+        <path d={pathOf('truth')} fill="none" stroke="#0f766e" strokeWidth="2.0" opacity="0.95" />
+        <path d={pathOf('comp')} fill="none" stroke="#0369a1" strokeWidth="1.8" opacity="0.95" />
+        <path d={pathOf('kalman')} fill="none" stroke="#4338ca" strokeWidth="1.8" opacity="0.95" />
         {visible.length < samples.length && (
-          <line x1={sweepX} y1={padT} x2={sweepX} y2={padT + plotH} stroke="#38bdf8" strokeWidth="1.5" opacity="0.85" />
+          <line x1={sweepX} y1={padT} x2={sweepX} y2={padT + plotH} stroke="#0b2545" strokeWidth="1.5" opacity="0.75" />
         )}
 
-        <text x={padL + 4} y={height - 5} fill="#10b981" fontSize="8.5" fontFamily="monospace">━ Goniometer Truth</text>
-        <text x={padL + 125} y={height - 5} fill="#38bdf8" fontSize="8.5" fontFamily="monospace">━ Comp (α=0.96)</text>
-        <text x={padL + 235} y={height - 5} fill="#a78bfa" fontSize="8.5" fontFamily="monospace">━ 1D Kalman</text>
-        <text x={padL + 325} y={height - 5} fill="#94a3b8" fontSize="8.5" fontFamily="monospace">━ Raw Accel</text>
-        <text x={padL + 415} y={height - 5} fill="#ef4444" fontSize="8.5" fontFamily="monospace">┅ Gyro Drift</text>
+        <text x={padL + 4} y={height - 5} fill="#0f766e" fontSize="8.5" fontWeight="600" fontFamily="monospace">━ Goniometer Truth</text>
+        <text x={padL + 125} y={height - 5} fill="#0369a1" fontSize="8.5" fontWeight="600" fontFamily="monospace">━ Comp (α=0.96)</text>
+        <text x={padL + 235} y={height - 5} fill="#4338ca" fontSize="8.5" fontWeight="600" fontFamily="monospace">━ 1D Kalman</text>
+        <text x={padL + 325} y={height - 5} fill="#64748b" fontSize="8.5" fontFamily="monospace">━ Raw Accel</text>
+        <text x={padL + 415} y={height - 5} fill="#dc2626" fontSize="8.5" fontFamily="monospace">┅ Gyro Drift</text>
       </svg>
     </div>
   );
@@ -4591,14 +4600,14 @@ function VirtualEsp32HardwareWindow() {
   }, [hwThigh, hwShank, hwValgus, hwOffset, hwKnee, hwReps, hwState, hwAlert]);
 
   const ledColor = calFlash
-    ? 'bg-amber-400 shadow-amber-400/70'
+    ? 'bg-amber-500'
     : hwAlert !== 'NONE'
-    ? 'bg-rose-500 shadow-rose-500/80 animate-ping'
+    ? 'bg-rose-600 animate-pulse'
     : hwKnee >= 90
-    ? 'bg-emerald-400 shadow-emerald-400/80'
+    ? 'bg-teal-600'
     : hwKnee > 15
-    ? 'bg-sky-400 shadow-sky-400/70'
-    : 'bg-slate-600';
+    ? 'bg-[#0B2545]'
+    : 'bg-slate-400';
 
   const ledLabel = calFlash
     ? 'YELLOW (Calibrating 0°)'
@@ -4608,46 +4617,46 @@ function VirtualEsp32HardwareWindow() {
     ? 'GREEN (Target Reached)'
     : hwKnee > 15
     ? 'BLUE (Active Flexion)'
-    : 'OFF (Resting Extended)';
+    : 'STANDBY (Extended)';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-5 font-sans">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 p-5 font-sans">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
         <div>
-          <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold">
+          <span className="text-[10px] font-mono uppercase text-teal-700 font-semibold">
             Offline Hardware Backup Node • BroadcastChannel Active
           </span>
-          <h1 className="text-lg font-bold">Virtual ESP32 + Dual MPU6050 + RGB LED</h1>
+          <h1 className="text-base font-bold text-[#0B2545]">Virtual ESP32 + Dual MPU6050 + RGB LED</h1>
         </div>
-        <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-          <span className={`w-3.5 h-3.5 rounded-full shadow-lg ${ledColor}`} />
-          <span className="text-[11px] font-mono font-bold text-slate-200">{ledLabel}</span>
+        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+          <span className={`w-3 h-3 rounded-full ${ledColor}`} />
+          <span className="text-[11px] font-mono font-semibold text-slate-700">{ledLabel}</span>
         </div>
       </div>
 
-      <div className="bg-black border-4 border-slate-700 rounded-xl p-4 font-mono mb-4 shadow-inner">
-        <div className="flex justify-between text-xs text-sky-300">
-          <span>CP-MD-11 V4 OLED (0x3C)</span>
+      <div className="bg-[#0B1726] border-2 border-slate-300 rounded-xl p-4 font-mono mb-4 shadow-inner">
+        <div className="flex justify-between text-xs text-sky-200">
+          <span>CP-MD-11 V5 OLED (0x3C)</span>
           <span>REPS: {hwReps}</span>
         </div>
-        <div className="text-3xl font-black text-white my-2">{hwKnee.toFixed(1)} deg</div>
-        <div className="flex justify-between text-xs text-teal-300">
+        <div className="text-3xl font-bold text-white my-2">{hwKnee.toFixed(1)} deg</div>
+        <div className="flex justify-between text-xs text-teal-200">
           <span>VALG: {hwValgus.toFixed(1)}° | OFF: {hwOffset.toFixed(1)}°</span>
           <span>ALERT: {hwAlert}</span>
         </div>
         <div className="w-full h-2 bg-slate-800 rounded mt-2 overflow-hidden">
           <div
-            className={`h-full transition-all ${hwAlert !== 'NONE' ? 'bg-rose-500' : 'bg-sky-400'}`}
+            className={`h-full transition-all ${hwAlert !== 'NONE' ? 'bg-rose-500' : 'bg-teal-400'}`}
             style={{ width: `${Math.min(100, (hwKnee / 90) * 100)}%` }}
           />
         </div>
       </div>
 
-      <div className="space-y-4 bg-slate-900 p-4 rounded-xl border border-slate-800">
+      <div className="space-y-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div>
-          <div className="flex justify-between text-xs font-bold mb-1">
-            <span className="text-sky-300">Thigh MPU6050 (I2C 0x68, AD0=GND)</span>
-            <span className="font-mono">{hwThigh.toFixed(1)}°</span>
+          <div className="flex justify-between text-xs font-semibold mb-1">
+            <span className="text-[#0B2545]">Thigh MPU6050 (I2C 0x68, AD0=GND)</span>
+            <span className="font-mono text-slate-800">{hwThigh.toFixed(1)}°</span>
           </div>
           <input
             type="range"
@@ -4656,14 +4665,14 @@ function VirtualEsp32HardwareWindow() {
             step="0.5"
             value={hwThigh}
             onChange={(e) => setHwThigh(parseFloat(e.target.value))}
-            className="w-full accent-sky-500 focus:outline-none"
+            className="w-full accent-[#0B2545] focus:outline-none"
           />
         </div>
 
         <div>
-          <div className="flex justify-between text-xs font-bold mb-1">
-            <span className="text-teal-300">Shank MPU6050 (I2C 0x69, AD0=3.3V)</span>
-            <span className="font-mono">{hwShank.toFixed(1)}°</span>
+          <div className="flex justify-between text-xs font-semibold mb-1">
+            <span className="text-teal-800">Shank MPU6050 (I2C 0x69, AD0=3.3V)</span>
+            <span className="font-mono text-slate-800">{hwShank.toFixed(1)}°</span>
           </div>
           <input
             type="range"
@@ -4672,14 +4681,14 @@ function VirtualEsp32HardwareWindow() {
             step="0.5"
             value={hwShank}
             onChange={(e) => setHwShank(parseFloat(e.target.value))}
-            className="w-full accent-teal-500 focus:outline-none"
+            className="w-full accent-teal-700 focus:outline-none"
           />
         </div>
 
         <div>
-          <div className="flex justify-between text-xs font-bold mb-1">
-            <span className="text-rose-300">Coronal Valgus Roll Tilt (&gt;10° = Red Alarm)</span>
-            <span className="font-mono">{hwValgus.toFixed(1)}°</span>
+          <div className="flex justify-between text-xs font-semibold mb-1">
+            <span className="text-rose-700">Coronal Valgus Roll Tilt (&gt;10° = Red Alarm)</span>
+            <span className="font-mono text-slate-800">{hwValgus.toFixed(1)}°</span>
           </div>
           <input
             type="range"
@@ -4688,7 +4697,7 @@ function VirtualEsp32HardwareWindow() {
             step="0.5"
             value={hwValgus}
             onChange={(e) => setHwValgus(parseFloat(e.target.value))}
-            className="w-full accent-rose-500 focus:outline-none"
+            className="w-full accent-rose-600 focus:outline-none"
           />
         </div>
 
@@ -4699,15 +4708,15 @@ function VirtualEsp32HardwareWindow() {
             setCalFlash(true);
             setTimeout(() => setCalFlash(false), 700);
           }}
-          className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs transition"
+          className="w-full py-2.5 rounded-lg bg-[#0B2545] hover:bg-[#133866] text-white font-semibold text-xs transition"
         >
           PRESS GPIO 4 HARDWARE PUSHBUTTON: 0° ZERO-OFFSET CALIBRATE
         </button>
       </div>
 
-      <div className="mt-4 bg-slate-900 p-3 rounded-xl border border-slate-800">
-        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Live Serial JSON Out (Event-Driven)</div>
-        <div className="text-[11px] font-mono text-emerald-400 break-all">
+      <div className="mt-4 bg-white p-3 rounded-xl border border-slate-200">
+        <div className="text-[10px] font-semibold uppercase text-slate-500 mb-1">Live Serial JSON Out (Event-Driven)</div>
+        <div className="text-[11px] font-mono text-slate-700 break-all">
           {lastSentRef.current || 'Move a slider to transmit telemetry to main OrthoSense UI...'}
         </div>
       </div>
