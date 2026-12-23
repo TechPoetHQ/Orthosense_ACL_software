@@ -851,6 +851,9 @@ function OrthoSenseApp() {
     setRehabState('WAITING_FOR_FLEXION');
     setHoldElapsedSec(0);
     holdStartRef.current = null;
+    currentRepPeakRef.current = 0;
+    currentRepMaxValgusRef.current = 0;
+    currentRepMaxVelRef.current = 0;
   }, [activePatientId, activeRxKey]);
 
   // Real-Time Waveform Buffer (70 samples)
@@ -1747,7 +1750,7 @@ function OrthoSenseApp() {
         setOtpStep('enter_code');
         setOtpStatusMsg({
           type: 'warn',
-          text: data.error || 'SMS gateway unavailable in local preview. Enter the 4-digit Clinician Backup PIN shown on your QR card.'
+          text: data.error || `OTP service returned HTTP ${res.status}. Enter the 4-digit Clinician Backup PIN shown on your QR card.`
         });
       }
     } catch (err) {
@@ -1902,6 +1905,10 @@ function OrthoSenseApp() {
     setIsAutoSimulating(false);
     setAuthSession(null);
     setQrAuthTarget(null);
+    setOtpTargetPatient(null);
+    setOtpPhoneInput('');
+    setLiveRemoteMap({});
+    setShowBridgeModal(false);
     setOtpStep('enter_phone');
     setOtpCodeInput('');
     setOtpToken('');
@@ -2674,14 +2681,24 @@ function OrthoSenseApp() {
                         value={otpCodeInput}
                         onChange={(e) => setOtpCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="4-digit OTP / PIN"
-                        className="flex-1 text-center font-mono text-lg font-black tracking-[0.4em] rounded-xl bg-slate-950 border border-slate-700 py-2 text-white"
+                        className="flex-1 min-w-0 text-center font-mono text-lg font-black tracking-[0.35em] rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-white"
                       />
                       <button
                         type="submit"
                         disabled={otpBusy || otpCodeInput.length !== 4}
-                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold"
+                        className="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold"
                       >
                         Verify
+                      </button>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={otpBusy}
+                        onClick={() => triggerFast2SmsOtp(otpTargetPatient)}
+                        className="text-[11px] text-sky-400 hover:text-sky-300 font-semibold disabled:opacity-50"
+                      >
+                        {otpBusy ? 'Sending...' : 'Resend Fast2SMS OTP'}
                       </button>
                     </div>
                   </form>
@@ -3027,21 +3044,25 @@ function OrthoSenseApp() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
-            <button
-              onClick={() => setShowBridgeModal(!showBridgeModal)}
-              className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <Bluetooth className="w-3.5 h-3.5" />
-              {hwConnectionMode === 'web_ble'
-                ? 'ESP32 BLE Live'
-                : hwConnectionMode === 'web_serial'
-                ? 'ESP32 USB Serial'
-                : hwConnectionMode === 'wokwi_bridge'
-                ? 'Wokwi Live Bridge'
-                : 'Connect Hardware / Wokwi'}
-            </button>
-            <span className="hidden md:inline text-slate-600">|</span>
+            {isLockedPatientRole && (
+              <>
+                <button
+                  onClick={() => setShowBridgeModal(!showBridgeModal)}
+                  className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <Bluetooth className="w-3.5 h-3.5" />
+                  {hwConnectionMode === 'web_ble'
+                    ? 'ESP32 BLE Live'
+                    : hwConnectionMode === 'web_serial'
+                    ? 'ESP32 USB Serial'
+                    : hwConnectionMode === 'wokwi_bridge'
+                    ? 'Wokwi Live Bridge'
+                    : 'Connect Hardware / Wokwi'}
+                </button>
+                <span className="hidden md:inline text-slate-600">|</span>
+              </>
+            )}
             <button
               onClick={() => {
                 const next = !cloudSyncEnabled;
@@ -3060,29 +3081,23 @@ function OrthoSenseApp() {
               {cloudSyncEnabled ? <Cloud className="w-3.5 h-3.5" /> : <CloudOff className="w-3.5 h-3.5" />}
               {cloudStatus === 'connected' ? 'Cloud Live' : cloudStatus === 'syncing' ? 'Syncing...' : cloudStatus === 'error' ? 'Cloud Err' : 'Offline Mode'}
             </button>
-            <span className="hidden lg:inline text-slate-600">|</span>
-            <span className="hidden lg:inline font-mono text-sky-300">0x68: {thighAngle.toFixed(1)}°</span>
-            <span className="hidden lg:inline text-slate-600">|</span>
-            <span className="hidden lg:inline font-mono text-teal-300">0x69: {shankAngle.toFixed(1)}°</span>
-            <span className="hidden lg:inline text-slate-600">|</span>
-            <span className={`hidden sm:inline font-mono ${isValgusAlert ? 'text-rose-400 font-bold' : 'text-amber-300'}`}>
-              Valgus: {valgusAngle.toFixed(1)}°
-            </span>
+            {isLockedPatientRole && (
+              <>
+                <span className="hidden lg:inline text-slate-600">|</span>
+                <span className="hidden lg:inline font-mono text-sky-300">0x68: {thighAngle.toFixed(1)}°</span>
+                <span className="hidden lg:inline text-slate-600">|</span>
+                <span className="hidden lg:inline font-mono text-teal-300">0x69: {shankAngle.toFixed(1)}°</span>
+                <span className="hidden lg:inline text-slate-600">|</span>
+                <span className={`hidden sm:inline font-mono ${isValgusAlert ? 'text-rose-400 font-bold' : 'text-amber-300'}`}>
+                  Valgus: {valgusAngle.toFixed(1)}°
+                </span>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
-              {authSession?.role !== 'evaluator' && (
-                <button
-                  onClick={() => setActiveTab('patient')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    activeTab === 'patient' ? 'bg-sky-500 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
-                  }`}
-                >
-                  <UserCheck className="w-3.5 h-3.5" /> Patient UI
-                </button>
-              )}
-              {isClinicianRole && (
+            {isClinicianRole && (
+              <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
                 <button
                   onClick={() => setActiveTab('clinician')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
@@ -3091,16 +3106,21 @@ function OrthoSenseApp() {
                 >
                   <Stethoscope className="w-3.5 h-3.5" /> Physiotherapist Portal
                 </button>
-              )}
-              <button
-                onClick={() => setActiveTab('hardware')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeTab === 'hardware' ? 'bg-indigo-500 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
-                }`}
-              >
-                <Cpu className="w-3.5 h-3.5" /> ESP32 &amp; Filter Specs
-              </button>
-            </div>
+                <button
+                  onClick={() => setActiveTab('hardware')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    activeTab === 'hardware' ? 'bg-indigo-500 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-700/60'
+                  }`}
+                >
+                  <Cpu className="w-3.5 h-3.5" /> ESP32 &amp; Filter Specs
+                </button>
+              </div>
+            )}
+            {authSession?.role === 'evaluator' && (
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-semibold">
+                <Cpu className="w-3.5 h-3.5" /> Review Panel • Hardware &amp; Benchmark
+              </span>
+            )}
             <button
               onClick={handleSignOut}
               className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-bold transition"
@@ -3177,7 +3197,7 @@ function OrthoSenseApp() {
       {/* =====================================================================
           2. LIVE SAFETY & ACOUSTIC BIOFEEDBACK BANNER (PATIENT UI ONLY)
          ===================================================================== */}
-      {activeTab === 'patient' && (
+      {isLockedPatientRole && activeTab === 'patient' && (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-4">
         <div
           className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3 rounded-xl border transition-all duration-300 ${
@@ -3282,7 +3302,7 @@ function OrthoSenseApp() {
       {/* =====================================================================
           TAB 1: PATIENT REHAB COMPANION UI (ORIGINAL LAYOUT PRESERVED)
          ===================================================================== */}
-      {activeTab === 'patient' && (
+      {isLockedPatientRole && activeTab === 'patient' && (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT COLUMN: Knee Joint Simulator Card */}
           <div className="lg:col-span-7 flex flex-col gap-6">
@@ -3333,28 +3353,40 @@ function OrthoSenseApp() {
                 </div>
               </div>
 
-              {/* Phase Presets */}
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {PRESCRIBED_PHASES.map((phase) => (
-                  <button
-                    key={phase.id}
-                    onClick={() => handleSelectPhasePreset(phase)}
-                    className={`text-left p-2.5 rounded-xl border transition-all ${
-                      activePatient.phaseId === phase.id
-                        ? 'bg-sky-50/90 border-sky-500 ring-1 ring-sky-500'
-                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">Target: {phase.targetDeg}°</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
-                        Hold {phase.holdSec}s
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 mt-1 truncate font-medium">{phase.name}</p>
-                  </button>
-                ))}
-              </div>
+              {/* Phase Presets (Clickable in Demo Mode; Clinician-Locked in Verified Patient Mode) */}
+              {authSession?.verifiedBy === 'demo_direct' ? (
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {PRESCRIBED_PHASES.map((phase) => (
+                    <button
+                      key={phase.id}
+                      onClick={() => handleSelectPhasePreset(phase)}
+                      className={`text-left p-2.5 rounded-xl border transition-all ${
+                        activePatient.phaseId === phase.id
+                          ? 'bg-sky-50/90 border-sky-500 ring-1 ring-sky-500'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">Target: {phase.targetDeg}°</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                          Hold {phase.holdSec}s
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1 truncate font-medium">{phase.name}</p>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs">
+                  <div className="flex items-center gap-2 text-sky-900 font-bold">
+                    <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                    <span>Clinician-Locked Protocol: Target {rx.targetDeg}° • Max Safe {rx.maxSafeDeg}° • Hold {rx.holdSec}s</span>
+                  </div>
+                  <span className="text-[11px] text-sky-700 font-medium">
+                    Only your physiotherapist can modify ROM limits
+                  </span>
+                </div>
+              )}
 
               {/* Interactive Anatomical SVG Knee Rig + Live Biomechanics */}
               <div className="mt-4 relative bg-slate-900 rounded-2xl p-4 overflow-hidden border border-slate-800">
@@ -4065,7 +4097,7 @@ function OrthoSenseApp() {
       {/* =====================================================================
           TAB 3: ESP32 HARDWARE PINOUT, CLINICAL BENCHMARK, BOM & WOKWI BRIDGE
          ===================================================================== */}
-      {activeTab === 'hardware' && (
+      {!isLockedPatientRole && activeTab === 'hardware' && (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 mt-5 space-y-6">
           {/* Priority 1: Dynamic & Animated 30s Clinical Goniometer Benchmark Panel */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
